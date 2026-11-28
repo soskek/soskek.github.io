@@ -1,6 +1,7 @@
 #publications { container-type: inline-size; --ink: #202020; --robot-ink: #202020; --demo-paper: #fff; }
 #publications .has-paper-demo { display: grid; align-items: center; row-gap: .25rem; }
 #publications .paper-bibliography { min-width: 0; }
+#publications .has-paper-demo figure { -webkit-user-select: none; user-select: none; }
 #publications .has-paper-demo canvas { display: block; width: 160px; height: 72px; image-rendering: pixelated; }
 #publications .has-paper-demo figure [hidden] { display: none; }
 #publications .paper-demo[data-scene="plant"] canvas { background-color: var(--demo-paper); }
