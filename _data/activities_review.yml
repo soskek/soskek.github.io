@@ -28,7 +28,4 @@ organizer:
   - description: '<b>Editorial Comittee</b> of <a href="https://anlp.jp/index.html">論文誌 自然言語処理</a> <font color="gray">(Journal of Natural Language Processing)</font>, 2023-2025.'
   - description: '<b>Committee member</b> of <a href="https://sites.google.com/sig-nl.ipsj.or.jp/sig-nl/committee">情報処理学会自然言語処理(NL)研究会</a> <font color="gray">(IPSJ SIG-NL)</font>, 2023-2026.'
   - description: '<b>Organizer</b> of <a href="https://sites.google.com/site/nlpseminarweb">言語処理技術セミナー2021</a> <font color="gray">(NLP Technology Seminar 2021)</font>, Oct. 2021.'
-  - description: '<b>Organizer</b> of <a href="https://sites.google.com/view/snlp-jp/home/2019">第11回 最先端NLP勉強会</a> <font color="gray">(11th NLP Paper Reading Circle)</font>, Sep. 2019.'
-  - description: '<b>Organizer</b> of <a href="https://sites.google.com/view/snlp-jp/home/2018">第10回 最先端NLP勉強会</a> <font color="gray">(10th NLP Paper Reading Circle)</font>, Aug. 2018.'
-  - description: '<b>Organizer</b> of <a href="https://sites.google.com/view/snlp-jp/home/2017">第9回 最先端NLP勉強会</a> <font color="gray">(9th NLP Paper Reading Circle)</font>, Sep. 2017.'
-  - description: '<b>Organizer</b> of <a href="http://www.logos.t.u-tokyo.ac.jp/snlp8/">第8回 最先端NLP勉強会</a> <font color="gray">(8th NLP Paper Reading Circle)</font>, Sep. 2016.'
+  - description: '<b>Organizer</b> of 最先端NLP勉強会 <font color="gray">(NLP Paper Reading Circle)</font>, 2016–2019 (<a href="https://snlp-jp.github.io/archive/snlp8/">8th</a>, <a href="https://sites.google.com/view/snlp-jp/home/2017">9th</a>, <a href="https://sites.google.com/view/snlp-jp/home/2018">10th</a>, <a href="https://sites.google.com/view/snlp-jp/home/2019">11th</a>).'
