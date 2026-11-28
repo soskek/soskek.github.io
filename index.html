@@ -9,6 +9,7 @@
 <html lang="en">
 
 <head>
+  <meta charset="utf-8">
   <!-- Global site tag (gtag.js) - Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=UA-62879081-3"></script>
   <script>
@@ -31,6 +32,7 @@
   <meta name="twitter:card" content="summary">
   <!--<link rel="stylesheet" href="assets/css/academicons.min.css">-->
   <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/publication-demos.css?v=a962d3f10f1a">
   <style>
     #canvas {
       display: block;
@@ -174,19 +176,22 @@
       (or see <a href="https://scholar.google.com/citations?user=VY6PqvsAAAAJ">Google Scholar</a>)<br><br>
       <div class="row">
         {% for paper in site.data.publications_refereed %}
-        <article class="col-12 col-12-xsmall work-item">
-          <h3>{{ paper.title }}</h3>
-          <p>{{ paper.authors }}</p>
-          <p>
-            {{ paper.venue }}
-            {% if paper.award %}({{ paper.award }}) {% endif %}
-            {% if paper.links %}
-            {% for link in paper.links %}
-            [<a href="{{ link.url }}">{{ link.name }}</a>]
-            {% endfor %}
-            {% endif %}
-          </p>
-          {% if paper.note %}<p>{{ paper.note }}</p>{% endif %}
+        <article class="col-12 col-12-xsmall work-item{% if paper.demo %} has-paper-demo{% endif %}"{% if paper.demo %} id="paper-demo-{{ paper.demo }}"{% endif %}>
+          <div class="paper-bibliography">
+            <h3>{{ paper.title }}</h3>
+            <p>{{ paper.authors }}</p>
+            <p>
+              {{ paper.venue }}
+              {% if paper.award %}({{ paper.award }}) {% endif %}
+              {% if paper.links %}
+              {% for link in paper.links %}
+              [<a href="{{ link.url }}">{{ link.name }}</a>]
+              {% endfor %}
+              {% endif %}
+            </p>
+            {% if paper.note %}<p>{{ paper.note }}</p>{% endif %}
+          </div>
+          {% if paper.demo %}{% include publication-demo.html demo=paper.demo %}{% endif %}
         </article>
         {% endfor %}
       </div>
@@ -319,6 +324,7 @@
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/sp.js"></script>
+  <script src="assets/js/publication-demos.js?v=e8f817f8b203"></script>
 
 </body>
 

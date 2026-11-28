@@ -1,4 +1,5 @@
 - title: "Coarse Semantic Blocks for Efficient Training-Free Sparse Attention"
+  demo: attention
   authors: "<u>Sosuke Kobayashi</u>, Shoichiro Yamaguchi, Seiya Tokui"
   venue: "Preprint, Nov. 2026."
   links:
@@ -6,6 +7,7 @@
       url: "https://arxiv.org/abs/2611.04313"
 
 - title: "Head Dimension Matters in Language Models for Long-Context Retrieval"
+  demo: head-dimension
   authors: "Seiya Tokui, Shoichiro Yamaguchi, <u>Sosuke Kobayashi</u>"
   venue: "Preprint, Oct. 2026."
   links:
@@ -13,6 +15,7 @@
       url: "https://arxiv.org/abs/2610.32213"
 
 - title: "Pre-training LLM without Learning Rate Decay Enhances Supervised Fine-Tuning"
+  demo: learning-rate
   authors: "Kazuki Yano, Shun Kiyono, <u>Sosuke Kobayashi</u>, Sho Takase, Jun Suzuki"
   venue: "In Proceedings of International Conference on Learning Representations (ICLR) 2026, Apr. 2026."
   links:
@@ -22,6 +25,7 @@
       url: "https://arxiv.org/abs/2603.16127"
 
 - title: "When Does Metadata Conditioning (NOT) Work for Language Model Pre-Training? A Study with Context-Free Grammars"
+  demo: metadata-conditioning
   authors: "Rei Higuchi, Ryotaro Kawata, Naoki Nishikawa, Kazusato Oko, Shoichiro Yamaguchi, <u>Sosuke Kobayashi</u>, Seiya Tokui, Kohei Hayashi, Daisuke Okanohara, Taiji Suzuki"
   venue: "In Proceedings of Conference on Language Modeling (COLM) 2025, Oct. 2025."
   links:
@@ -29,6 +33,7 @@
       url: "https://arxiv.org/abs/2504.17562"
 
 - title: "Efficient Construction of Model Family through Progressive Training Using Model Expansion"
+  demo: model-expansion
   authors: "Kazuki Yano, Sho Takase, <u>Sosuke Kobayashi</u>, Shun Kiyono, Jun Suzuki"
   venue: "In Proceedings of Conference on Language Modeling (COLM) 2025, Oct. 2025."
   links:
@@ -36,6 +41,7 @@
       url: "https://arxiv.org/abs/2504.00623"
 
 - title: "User-Guided Correction of Reconstruction Errors in Structure-from-Motion"
+  demo: sfm-correction
   authors: "Sotaro Kanazawa, Jinyao Zhou, Yuta Kikuchi, <u>Sosuke Kobayashi</u>, Chunyu Li, Fabrice Matulic, Takeo Igarashi, Keita Higuchi"
   venue: "ACM Conference on Intelligent User Interfaces (IUI), Mar. 2025."
   links:
@@ -43,6 +49,7 @@
       url: "https://dl.acm.org/doi/10.1145/3708359.3712141"
 
 - title: "Spike No More: Stabilizing the Pre-training of Large Language Models"
+  demo: loss-spikes
   authors: "Sho Takase, Shun Kiyono, <u>Sosuke Kobayashi</u>, Jun Suzuki"
   venue: "In Proceedings of Conference on Language Modeling (COLM) 2025, Oct. 2025. (Preprint 2023.)"
   links:
@@ -50,6 +57,7 @@
       url: "https://arxiv.org/abs/2312.16903"
 
 - title: "B2T Connection: Serving Stability and Performance in Deep Transformers"
+  demo: b2t
   authors: "Sho Takase, Shun Kiyono, <u>Sosuke Kobayashi</u>, Jun Suzuki"
   venue: "In Proceedings of Findings of ACL 2023, July 2023."
   links:
@@ -61,6 +69,7 @@
       url: "https://github.com/takase/b2t_connection"
 
 - title: "Decomposing NeRF for Editing via Feature Field Distillation"
+  demo: nerf
   authors: "<u>Sosuke Kobayashi</u>, Eiichi Matsumoto, Vincent Sitzmann"
   venue: "In Proceedings of NeurIPS 2022, Nov. 2022."
   links:
@@ -74,6 +83,7 @@
       url: "https://pfnet-research.github.io/distilled-feature-fields/"
 
 - title: "Diverse Lottery Tickets Boost Ensemble from a Single Pretrained Model"
+  demo: lottery-tickets
   authors: "<u>Sosuke Kobayashi</u>, Shun Kiyono, Jun Suzuki, Kentaro Inui"
   venue: "In Proceedings of Workshop on Challenges & Perspectives in Creating Large Language Models (BigScience), May 2022."
   links:
@@ -85,6 +95,7 @@
       url: "https://aclanthology.org/2022.bigscience-1.4.bib"
 
 - title: "VocabEncounter: NMT-powered Vocabulary Learning by Presenting Computer-Generated Usages of Foreign Words into Users' Daily Lives"
+  demo: vocab-encounter
   authors: "Riku Arakawa, Hiromu Yakura, <u>Sosuke Kobayashi</u>"
   venue: "In Proceedings of CHI 2022, Apr. 2022."
   links:
@@ -94,6 +105,7 @@
       url: "./publications/bibs/chi22.bib"
 
 - title: "Instance-Based Neural Dependency Parsing"
+  demo: dependency-parsing
   authors: "Hiroki Ouchi, Jun Suzuki, <u>Sosuke Kobayashi</u>, Sho Yokoi, Tatsuki Kuribayashi, Masashi Yoshikawa, Kentaro Inui"
   venue: "TACL (Transactions of the Association for Computational Linguistics), Vol. 9, Dec. 2021."
   links:
@@ -105,6 +117,7 @@
       url: "https://direct.mit.edu/Citation/Download?resourceId=108864&resourceType=3&citationFormat=2"
 
 - title: "SHAPE: Shifted Absolute Position Embedding for Transformers"
+  demo: shape
   authors: "Shun Kiyono, <u>Sosuke Kobayashi</u>, Jun Suzuki, Kentaro Inui"
   venue: "In Proceedings of EMNLP 2021, Nov. 2021."
   links:
@@ -116,6 +129,7 @@
       url: "https://aclanthology.org/2021.emnlp-main.266.bib"
 
 - title: "*Efficient Estimation of Influence of a Training Instance"
+  demo: training-influence
   authors: "<u>Sosuke Kobayashi</u>, Sho Yokoi, Jun Suzuki, Kentaro Inui"
   award: "論文賞; Best Paper Award"
   venue: "Journal of Natural Language Processing (*written in Japanese, extended version of the paper at SustaiNLP 2020), Vol. 28-2, June 2021."
@@ -143,6 +157,7 @@
       url: "https://www.aclweb.org/anthology/2020.sustainlp-1.6.bib"
 
 - title: "All Word Embeddings from One Embedding"
+  demo: one-embedding
   authors: "Sho Takase, <u>Sosuke Kobayashi</u>"
   venue: "In Proceedings of NeurIPS 2020, Dec. 2020."
   links:
@@ -156,6 +171,7 @@
       url: "https://proceedings.neurips.cc/paper/2020/file/275d7fb2fd45098ad5c3ece2ed4a2824-Bibtex.bib"
 
 - title: "Instance-based Learning of Span Representations: A Case Study through Named Entity Recognition"
+  demo: span-representations
   authors: "Hiroki Ouchi, Jun Suzuki, <u>Sosuke Kobayashi</u>, Sho Yokoi, Tatsuki Kuribayashi, Ryuto Konno, Kentaro Inui"
   venue: "In Proceedings of ACL 2020, July 2020."
   links:
@@ -167,6 +183,7 @@
       url: "https://www.aclweb.org/anthology/2020.acl-main.575.bib"
 
 - title: "Train Sparsely, Generate Densely: Memory-Efficient Unsupervised Training of High-Resolution Temporal GAN"
+  demo: temporal-gan
   authors: "Masaki Saito, Shunta Saito, Masanori Koyama, <u>Sosuke Kobayashi</u>"
   venue: "International Journal of Computer Vision, May 2020."
   links:
@@ -178,13 +195,15 @@
       url: "https://github.com/pfnet-research/tgan2"
 
 - title: "Learning from Observation-Only Demonstration for Task-Oriented Language Grounding via Self-Examination"
+  demo: self-examination
   authors: "Tsu-Jui Fu, Yuta Tsuboi, <u>Sosuke Kobayashi</u>, Yuta Kikuchi"
   venue: "In Proceedings of 3rd Workshop on Visually Grounded Interaction and Language (ViGIL), Dec. 2019."
   links:
     - name: "paper"
-      url: "https://tsujuifu.github.io/pubs/neuripsw19_ood.pdf"
+      url: "https://vigilworkshop.github.io/static/papers-2019/3.pdf"
 
 - title: "Data Interpolating Prediction: Alternative Interpretation of Mixup"
+  demo: interpolating-prediction
   authors: "Takuya Shimada, Shoichiro Yamaguchi, Kohei Hayashi, <u>Sosuke Kobayashi</u>"
   venue: "In Proceedings of 2nd Workshop on Learning with Limited Labeled Data: Weak Supervision and Beyond (LLD), May 2019."
   links:
@@ -194,6 +213,7 @@
       url: "https://arxiv.org/abs/1906.08412"
 
 - title: "DQN-TAMER: Human-in-the-Loop Reinforcement Learning with Intractable Feedback"
+  demo: dqn-tamer
   authors: "Riku Arakawa, <u>Sosuke Kobayashi</u>, Yuya Unno, Yuta Tsuboi, Shin-ichi Maeda"
   venue: "In Proceedings of 2nd Workshop on Human-Robot Teaming Beyond Human Operational Speeds and Robot Teammates Operating in Dynamic, Unstructured Environments (RT-DUNE), May 2019."
   links:
@@ -201,6 +221,7 @@
       url: "https://arxiv.org/abs/1810.11748"
 
 - title: "Pointwise HSIC: A Linear-Time Kernelized Co-occurrence Norm for Sparse Linguistic Expressions"
+  demo: pointwise-hsic
   authors: "Sho Yokoi, <u>Sosuke Kobayashi</u>, Kenji Fukumizu, Jun Suzuki, Kentaro Inui"
   venue: "In Proceedings of EMNLP 2018, Oct. 2018."
   links:
@@ -214,6 +235,7 @@
       url: "https://www.aclweb.org/anthology/D18-1203.bib"
 
 - title: "Unsupervised Learning of Style-sensitive Word Vectors"
+  demo: style-vectors
   authors: "Reina Akama, Kento Watanabe, Sho Yokoi, <u>Sosuke Kobayashi</u>, Kentaro Inui"
   venue: "In Proceedings of ACL 2018, July 2018."
   links:
@@ -229,6 +251,7 @@
       url: "https://jqk09a.github.io/style-sensitive-word-vectors/"
 
 - title: "Contextual Augmentation: Data Augmentation by Words with Paradigmatic Relations"
+  demo: augmentation
   authors: "<u>Sosuke Kobayashi</u>"
   venue: "In Proceedings of NAACL HLT 2018, June 2018."
   links:
@@ -242,6 +265,7 @@
       url: "https://www.aclweb.org/anthology/N18-2072.bib"
 
 - title: "Interactively Picking Real-World Objects with Unconstrained Spoken Language Instructions"
+  demo: robot
   authors: "Jun Hatori*, Yuta Kikuchi*, <u>Sosuke Kobayashi</u>*, Kuniyuki Takahashi*, Yuta Tsuboi*, Yuya Unno*, Wilson Ko, Jethro Tan (* equally contributed)"
   award: "Best Paper Award on Human-Robot Interaction (HRI)"
   venue: "In Proceedings of International Conference on Robotics and Automation (ICRA) 2018, June 2018."
@@ -261,6 +285,7 @@
       url: "https://www.youtube.com/watch?v=DGJazkyw0Ws&feature=youtu.be"
 
 - title: "A Neural Language Model for Dynamically Representing the Meanings of Unknown Words and Entities in a Discourse"
+  demo: unknown-words
   authors: "<u>Sosuke Kobayashi</u>, Naoaki Okazaki, Kentaro Inui"
   venue: "In Proceedings of IJCNLP 2017, Nov. 2017."
   links:
@@ -276,6 +301,7 @@
       url: "https://raw.githubusercontent.com/soskek/dynamic_neural_text_model/master/misc/dynamic_entity_representation_in_hikaru_no_go.gif"
 
 - title: "Generating Stylistically Consistent Dialog Responses with Transfer Learning"
+  demo: dialogue-style
   authors: "Reina Akama, Kazuaki Inada, Naoya Inoue, <u>Sosuke Kobayashi</u>, Kentaro Inui"
   venue: "In Proceedings of IJCNLP 2017, Nov. 2017."
   links:
@@ -285,6 +311,7 @@
       url: "https://www.aclweb.org/anthology/I17-2069.bib"
 
 - title: "An RNN-based Binary Classifier for the Story Cloze Test"
+  demo: story-cloze
   authors: "Melissa Roemmele, <u>Sosuke Kobayashi</u>, Naoya Inoue, Andrew Gordon"
   venue: "In Proceedings of 2nd Workshop on Linking Models of Lexical, Sentential and Discourse-level Semantics (LSDSem), Apr. 2017."
   links:
@@ -294,6 +321,7 @@
       url: "https://www.aclweb.org/anthology/W17-0911.bib"
 
 - title: "Explaining Potential Risks in Traffic Scenes by Combining Logical Inference and Physics Simulation"
+  demo: physics-traffic
   authors: "Ryo Takahashi, Naoya Inoue, Yasutaka Kuriya, <u>Sosuke Kobayashi</u>, Kentaro Inui"
   venue: "International Journal of Machine Learning and Computing (IJMLC), Oct. 2016."
   links:
@@ -301,6 +329,7 @@
       url: "http://www.ijmlc.org/vol6/606-A7.pdf"
 
 - title: "Tohoku at SemEval-2016 Task 6: Feature-based Model versus Convolutional Neural Network for Stance Detection"
+  demo: stance-detection
   authors: "Yuki Igarashi, Hiroya Komatsu, <u>Sosuke Kobayashi</u>, Naoaki Okazaki, Kentaro Inui"
   venue: "In Proceedings of 10th International Workshop on Semantic Evaluation (SemEval 2016), June 2016."
   links:
@@ -310,6 +339,7 @@
       url: "https://www.aclweb.org/anthology/S16-1065.bib"
 
 - title: "Dynamic Entity Representation with Max-pooling Improves Machine Reading"
+  demo: entity-representation
   authors: "<u>Sosuke Kobayashi</u>, Ran Tian, Naoaki Okazaki, Kentaro Inui"
   venue: "In Proceedings of NAACL HLT 2016, June 2016."
   links:
@@ -321,6 +351,7 @@
       url: "https://www.aclweb.org/anthology/N16-1099.bib"
 
 - title: "Recognizing Potential Traffic Risks through Logic-based Deep Scene Understanding"
+  demo: logic-traffic
   authors: "Naoya Inoue, Yasutaka Kuriya, <u>Sosuke Kobayashi</u>, Kentaro Inui"
   award: "Best of the Rest"
   venue: "In Proceedings of 22nd ITS World Congress, Oct. 2015."

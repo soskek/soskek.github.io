@@ -1,0 +1,153 @@
+{%- case include.demo -%}
+{%- when 'attention' -%}
+<figure class="paper-demo" data-scene="blocks">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="四角、三角、斜めの印で表した12個のトークンを三つのグループにまとめ、クエリに合う中央のグループの四つにだけ注意を向ける"></canvas>
+    </figure>
+{%- when 'augmentation' -%}
+<figure class="paper-demo" data-scene="words">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="映画の肯定的な感想にある形容詞を、文脈とラベルに合う別の単語に置き換える"></canvas>
+      <span class="review" aria-hidden="true">A <span class="word-window"><span class="word-reel"><span></span><span></span></span></span> film.</span>
+    </figure>
+{%- when 'b2t' -%}
+<figure class="paper-demo" data-scene="bottomToTop">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="入力からフィードフォワード層の出力へバイパスを足す。最終の正規化の手前で合流し、勾配が途中の正規化層を迂回して入力へ伝わる"></canvas>
+    </figure>
+{%- when 'dependency-parsing' -%}
+<figure class="paper-demo" data-scene="dependencyExamples">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="上の学習データから似た係り受けの辺を見つけ、下の新しいトークン列に辺を付ける。辺の形は模式例"></canvas>
+    </figure>
+{%- when 'dialogue-style' -%}
+<figure class="paper-demo" data-scene="dialogueStyle">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="会話を学習したモデルを、です・ますなどの表現が多い小さな文体コーパスで追加学習する。同じ質問に、くだけた返答から丁寧な返答へ変化する模式例"></canvas>
+      <span class="demo-voice" style="--x:8px;--y:3px;--tail-x:8px" lang="ja">手伝ってくれる？</span>
+      <span class="demo-note" style="--x:131px;--y:5px;--size:8px" lang="ja" data-demo-evidence>です</span>
+      <span class="demo-note" style="--x:131px;--y:17px;--size:8px" lang="ja" data-demo-evidence>ます</span>
+      <span class="demo-voice" style="--right:4px;--y:49px;--tail-right:8px" lang="ja" data-demo-before>うん、いいよ。</span>
+      <span class="demo-voice" style="--right:4px;--y:49px;--tail-right:8px" lang="ja" data-demo-after hidden>ええ、お手伝いします。</span>
+    </figure>
+{%- when 'dqn-tamer' -%}
+<figure class="paper-demo" data-scene="dqnTamer">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="車が迷路を走りながら、人の困り顔と笑顔をフィードバックとして受け取ってゴールを目指す学習段階の模式図"></canvas>
+    </figure>
+{%- when 'entity-representation' -%}
+<figure class="paper-demo" data-scene="entity">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="本の別々の行に現れる同じエンティティから二つの文脈ベクトルを作る。次元ごとに最大値を取り、一つの表現にまとめる"></canvas>
+    </figure>
+{%- when 'head-dimension' -%}
+<figure class="paper-demo" data-scene="headDimension">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="短い首が四本ある灰色のヘビと、長い首が二本ある黒いヘビが並ぶ。ヘッドの数と次元の配分をヘビに見立てたイラスト"></canvas>
+    </figure>
+{%- when 'interpolating-prediction' -%}
+<figure class="paper-demo" data-scene="interpolatingPrediction">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="推論時に、左の入力画像を二つの学習画像とそれぞれ画素ごとに混ぜる。混ぜた二枚の予測スコアを平均し、元の入力の予測にする模式図"></canvas>
+    </figure>
+{%- when 'learning-rate' -%}
+<figure class="paper-demo" data-scene="learningRate">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="事前学習の二つの学習率スケジュールを比較する。この実験では学習率を下げずに維持したモデルが、教師あり微調整後により高い成績を示した。棒の長さは模式表現"></canvas>
+      <div class="schedule-labels" aria-hidden="true"><span>Pre-train LR</span><span>After SFT</span></div>
+    </figure>
+{%- when 'logic-traffic' -%}
+<figure class="paper-demo" data-scene="hiddenTraffic">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="道に転がるボールを手がかりに、塀の陰にボールを追いかける子どもがいるかもしれないと推論する、論文に沿った模式図"></canvas>
+    </figure>
+{%- when 'loss-spikes' -%}
+<figure class="paper-demo" data-scene="lossSpikes">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="事前学習の損失を模式化した曲線。灰色は損失が急上昇する例。サブ層を小さく初期化し、埋め込みのスケールを確保した条件を黒い曲線で示す"></canvas>
+      <div class="schedule-labels" aria-hidden="true"><span>Loss</span></div>
+    </figure>
+{%- when 'lottery-tickets' -%}
+<figure class="paper-demo" data-scene="tickets">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="一つの学習済みモデルを複製し、それぞれ異なる接続を残して、二つのサブネットワークを得る"></canvas>
+    </figure>
+{%- when 'metadata-conditioning' -%}
+<figure class="paper-demo" data-scene="metadataConditioning">
+      <canvas width="160" height="72" role="img" lang="ja" aria-label="学習時は各文の先頭に、白抜きの四角二つで示したメタデータを付ける。推論では、メタデータのない文の冒頭を入力して続きを生成する条件を示す"></canvas>
+    </figure>
+{%- when 'model-expansion' -%}
+<figure class="paper-demo" data-scene="expansion">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="小さい学習済みモデルの重みと層を引き継ぎ、幅と深さを拡張して学習を続ける。これを繰り返し、三つのサイズのモデルを得る"></canvas>
+    </figure>
+{%- when 'nerf' -%}
+<figure class="paper-demo" data-scene="plant">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="二つの画像で見つけた背もたれの同じ特徴を、3D上の同一点に対応づける。視点が回転しても、その特徴は背もたれの同じ位置に残る"></canvas>
+    </figure>
+{%- when 'one-embedding' -%}
+<figure class="paper-demo" data-scene="sharedEmbedding">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="同じ共有ベクトルにcatとdogで別々のマスクを順に重ねる。残った成分が高さを保って右に移る。共通ネットワークに入れる手前までの模式図"></canvas>
+      <span class="demo-note" style="--x:135px;--y:16px" data-demo-evidence aria-hidden="true">cat</span>
+      <span class="demo-note" style="--x:135px;--y:52px" data-demo-evidence aria-hidden="true">dog</span>
+    </figure>
+{%- when 'physics-traffic' -%}
+<figure class="paper-demo" data-scene="physicsTraffic">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="他車が進路を変えるという仮説を立て、車の位置と動きからシミュレーションし、進路が重なり得る場所を示す模式例"></canvas>
+    </figure>
+{%- when 'pointwise-hsic' -%}
+<figure class="paper-demo" data-scene="pointwiseCooccurrence">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="雨雲と傘、太陽とサングラスという観測済みの二組を並べる。下の小雨と小さな傘の新しい組は、両側で似ている雨雲と傘の組を手がかりに、間に点が現れる模式図"></canvas>
+    </figure>
+{%- when 'robot' -%}
+<figure class="robot-demo" lang="ja" aria-label="片付けロボット">
+      <canvas width="40" height="18" role="img" aria-label="箱とクマのぬいぐるみが上下に二つずつあり、ロボットが種類と位置を台詞で指定された物を一つ拾う"></canvas>
+      <figcaption class="offscreen-voice" lang="en" hidden>Upper box, please.</figcaption>
+    </figure>
+{%- when 'self-examination' -%}
+<figure class="paper-demo" data-scene="selfExamination">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="実演の前後の映像から、観測されなかった操作を逆モデルで推定する。新しいシミュレータの状態では、指示の候補から丸をトレイに置く指示を選び、ロボットの試行を学習済みの報酬モデルで評価する模式図"></canvas>
+      <span class="demo-voice" style="--right:4px;--y:2px;--tail-right:8px" lang="en" data-demo-after hidden>Circle into the tray.</span>
+    </figure>
+{%- when 'sfm-correction' -%}
+<figure class="paper-demo" data-scene="sfmCorrection">
+      <canvas width="160" height="72" role="img" lang="ja" aria-label="二台のカメラが撮った別々の似た家が誤対応し、再構成では二台とも同じ所を向いている。カメラの位置を人が大まかに直すと撮影範囲が離れ、その二枚の間の誤マッチが消える"></canvas>
+    </figure>
+{%- when 'shape' -%}
+<figure class="paper-demo" data-scene="shiftedPosition">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="学習時、同じトークン列の位置番号をまとめてずらす。絶対位置は変わるが、各トークンの間隔と順序は保たれる"></canvas>
+      <div class="position-scale" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+    </figure>
+{%- when 'span-representations' -%}
+<figure class="paper-demo" data-scene="spanExamples">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="学習例のGrace HopperとNew Yorkのように、名前を単語単位でなくひと続きの区間として見る。新しい文のAda Lovelaceという区間に人名ラベルPERが付く模式例"></canvas>
+      <span class="demo-note" style="--x:8px;--y:5px" data-demo-evidence><b style="background:rgba(127,127,127,.20);padding:0 2px">Grace Hopper</b> spoke.</span>
+      <span class="demo-note" style="--x:133px;--y:5px">PER</span>
+      <span class="demo-note" style="--x:8px;--y:25px" data-demo-evidence>We visited <b style="background:rgba(127,127,127,.20);padding:0 2px">New York</b>.</span>
+      <span class="demo-note" style="--x:133px;--y:25px">LOC</span>
+      <span class="demo-note" style="--x:8px;--y:49px"><b style="background:rgba(127,127,127,.20);padding:0 2px">Ada Lovelace</b> wrote.</span>
+      <span class="demo-note" style="--x:133px;--y:49px" data-demo-result>?</span>
+    </figure>
+{%- when 'stance-detection' -%}
+<figure class="paper-demo" data-scene="stanceDetection">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="自転車レーンという同じ話題に対し、異なる投稿が賛成、反対、立場なしのどれに当たるかを判定する模式例"></canvas>
+      <span class="demo-note" style="--x:15px;--y:6px"><b>Bike lanes</b></span>
+      <span class="demo-note" style="--x:15px;--y:18px" data-demo-before>“Build more.”</span>
+      <span class="demo-note" style="--x:15px;--y:18px" data-demo-after hidden>“Take them out.”</span>
+    </figure>
+{%- when 'story-cloze' -%}
+<figure class="paper-demo" data-scene="storyCloze">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="出かけたら雲が広がり雨が降った絵物語に対して、傘を開く結末とサングラスをかける結末のうち、流れに合う傘を選ぶ模式例"></canvas>
+    </figure>
+{%- when 'style-vectors' -%}
+<figure class="paper-demo" data-scene="styleVectors">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="架空の発話を17点で表した模式図。中央の「拙者」の近くから文脈窓が発話全体へ広がり、最後に「いざ、参ろう」と「でござる」のような遠くの語に注目する。論文の表2では「拙者」と「でござる」が文体の点で近い例として挙げられている"></canvas>
+      <span class="demo-note" style="--x:72px;--y:2px" lang="ja" aria-hidden="true"><b>拙者</b></span>
+      <span class="demo-note" style="--x:8px;--y:48px" lang="ja" data-demo-evidence aria-hidden="true">いざ、参ろう</span>
+      <span class="demo-note" style="--x:116px;--y:48px" lang="ja" data-demo-evidence aria-hidden="true">でござる</span>
+    </figure>
+{%- when 'temporal-gan' -%}
+<figure class="paper-demo" data-scene="temporalGan">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="動画生成の模式図。フィルムのコマが順に現れ、再生画面で黒猫が障害物を跳び越える"></canvas>
+    </figure>
+{%- when 'training-influence' -%}
+<figure class="paper-demo" data-scene="influence">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="六つの学習例を順に選ぶと、例ごとに異なる固定のドロップアウトマスクが適用される。黒が更新するユニット、灰色が除外するユニット"></canvas>
+    </figure>
+{%- when 'unknown-words' -%}
+<figure class="paper-demo" data-scene="unknown">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="本のトークン列を読み、未知語のまわりの文脈からその語のベクトルを作る。続きのトークンを予測するときに同じ表現を使う"></canvas>
+    </figure>
+{%- when 'vocab-encounter' -%}
+<figure class="paper-demo" data-scene="vocabEncounter">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="日本語の記事の中で「日本を紹介する冊子」だけが、覚えたい語 brochure を含む英語に差し替わる。前後の日本語はそのまま残る"></canvas>
+      <span class="vocab-target" aria-hidden="true">brochure</span>
+      <span class="vocab-phrase" lang="ja">駅に着いた。<br><span data-source>日本を紹介する冊子</span><span data-translation lang="en" hidden>a <b>brochure</b> about Japan</span>を<br>手に取った。</span>
+    </figure>
+{%- endcase -%}
