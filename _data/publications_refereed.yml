@@ -7,6 +7,8 @@
       url: "https://openreview.net/forum?id=ep5HPEq9qV"
     - name: "arxiv"
       url: "https://arxiv.org/abs/2611.04313"
+    - name: "code"
+      url: "https://github.com/pfnet-research/semantic-block-sparse-attention"
 
 - title: "Head Dimension Matters in Language Models for Long-Context Retrieval"
   demo: head-dimension
