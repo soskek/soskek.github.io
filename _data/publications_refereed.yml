@@ -1,7 +1,7 @@
 - title: "Coarse Semantic Blocks for Efficient Training-Free Sparse Attention"
   demo: attention
   authors: "<u>Sosuke Kobayashi</u>, Shoichiro Yamaguchi, Seiya Tokui"
-  venue: "Accepted to the International Conference on Learning Representations (ICLR) 2027."
+  venue: "In Proceedings of International Conference on Learning Representations (ICLR) 2027."
   links:
     - name: "paper"
       url: "https://openreview.net/forum?id=ep5HPEq9qV"
