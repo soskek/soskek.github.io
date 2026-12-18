@@ -121,31 +121,49 @@ function fan(rgb, detailed, leaf = node("canvas")) {
     const ctx = leaf.getContext("2d");
     ctx.clearRect(0,0,leaf.width,leaf.height);
     if (detailed) {
-        // In the canopy the fan has a creased edge and radiating veins.
+        // Draw at 4x while turning, then resolve to the tiny pixel fan at rest.
         ctx.scale(4,4);
+        ctx.lineCap = "round";
         ctx.strokeStyle = stem;
-        ctx.lineWidth = .65;
-        ctx.beginPath(); ctx.moveTo(9,17); ctx.quadraticCurveTo(8,14,9.2,10); ctx.stroke();
-        const wash = ctx.createLinearGradient(0,1,2,12);
-        wash.addColorStop(0,shade(255,.43)); wash.addColorStop(.42,gold);
-        wash.addColorStop(1,amber); ctx.fillStyle = wash;
+        ctx.lineWidth = .72;
         ctx.beginPath();
-        ctx.moveTo(9,12.8);
-        ctx.bezierCurveTo(7,9.6,2.7,9,0,5.4);
-        ctx.quadraticCurveTo(.7,3.6,2.1,3.4);
-        ctx.quadraticCurveTo(3,1.6,5,1.9);
-        ctx.quadraticCurveTo(6.3,.4,8.5,1.2);
-        ctx.lineTo(9.3,5.6); ctx.lineTo(9.8,1.6);
-        ctx.quadraticCurveTo(11,.5,13,1.6);
-        ctx.quadraticCurveTo(14.5,1.1,15.5,3.3);
-        ctx.quadraticCurveTo(17.7,3.7,18,6.2);
-        ctx.bezierCurveTo(16,9.1,11.5,8.9,9,12.8);
-        ctx.fill(); ctx.clip();
-        ctx.lineWidth=.34;
-        for (let i=0; i<=12; i++) {
-            ctx.strokeStyle = i%2 ? shade(255,.34) : amber;
-            ctx.beginPath();ctx.moveTo(9,12.8);
-            ctx.quadraticCurveTo(9+(i-6)*.42,7.7,9+(i-6)*2.4,0);ctx.stroke();
+        ctx.moveTo(8.2,16.6);
+        ctx.quadraticCurveTo(9.4,14.5,9,10.8);
+        ctx.stroke();
+
+        const wash = ctx.createRadialGradient(9,12,1,9,12,12);
+        wash.addColorStop(0,amber);
+        wash.addColorStop(.61,gold);
+        wash.addColorStop(1,shade(255,.32));
+        ctx.fillStyle = wash;
+        ctx.beginPath();
+        ctx.moveTo(9,12.1);
+        ctx.bezierCurveTo(7.1,9.5,2.8,9.2,.45,5.9);
+        ctx.quadraticCurveTo(.62,4.1,2.2,3.7);
+        ctx.quadraticCurveTo(3,1.78,4.65,2.05);
+        ctx.quadraticCurveTo(6.2,.48,7.9,1.35);
+        ctx.quadraticCurveTo(8.15,4.3,9.2,5.9);
+        ctx.quadraticCurveTo(9.8,3.9,10.15,1.3);
+        ctx.quadraticCurveTo(11.7,.45,13.2,1.7);
+        ctx.quadraticCurveTo(15.2,1.6,15.75,3.45);
+        ctx.quadraticCurveTo(17.6,4.2,17.6,5.8);
+        ctx.bezierCurveTo(15.7,9,11.3,8.9,9,12.1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.clip();
+        ctx.strokeStyle = shade(48,.17);
+        ctx.lineWidth = .68;
+        ctx.stroke();
+        for (const side of [-1,1]) {
+            for (let i=1;i<=5;i++) {
+                const dx = side*i;
+                ctx.strokeStyle = i%2 ? shade(255,.41) : shade(70,.16);
+                ctx.lineWidth = i%2 ? .42 : .3;
+                ctx.beginPath();
+                ctx.moveTo(9,11.8);
+                ctx.quadraticCurveTo(9+dx*.58,7,9+dx*2.65,1);
+                ctx.stroke();
+            }
         }
     } else {
         leaf.style.imageRendering = "pixelated";
@@ -344,21 +362,26 @@ function fly(paper,leaf,source,gust) {
         holder.append(pixel);
         document.body.append(holder);
     }
-    if (source.inside) {
-        const detailed = fan(leaf.rgb,true);
-        holder.append(detailed);
-        detailed.style.filter = "drop-shadow(0 1px 1px rgba(64,32,0,.33))";
-        const cross = 1480+Math.min(1450,(header.offsetHeight-source.y+85)*7);
-        detailed.animate({opacity:[1,1,0],offset:[0,.57,1]},{duration:cross,fill:"forwards"});
-        pixel.animate({opacity:[0,0,1],offset:[0,.52,1]},{duration:cross});
-    }
     const path = glide(leaf,source,target(paper,leaf),gust);
     const duration = path.at(-1).time;
+    // Keep the outline smooth during flight. The final turn into the paper
+    // restores the same pixel art as the other little illustrations.
+    const detailed = source.carry?.detailed ?? fan(leaf.rgb,true);
+    if (!source.carry) holder.append(detailed);
+    const initial = source.carry ? Number(getComputedStyle(detailed).opacity) :
+        (gust ? 0 : 1);
+    const fade = Math.min(.6, duration*.42);
+    const offsets = [0, .19, 1-fade/duration, 1-.13/duration, 1];
+    for (const el of [detailed,pixel]) {
+        for (const animation of el.getAnimations()) animation.cancel();
+        const opacity = el === detailed ? [initial,1,1,0,0] : [1-initial,0,0,1,1];
+        el.animate({opacity,offset:offsets},{duration:duration*1000,fill:"forwards"});
+    }
     const frames = path.map(f=>({offset:f.time/duration,opacity:f.opacity,
         transform:pose(f.x,f.y,f.angle,f.size,f.fold,f.squash)}));
     paper.incoming++;
     const animation = holder.animate(frames,{duration:duration*1000,fill:"forwards"});
-    const flight = {holder,pixel,paper,leaf,animation,path};
+    const flight = {holder,pixel,detailed,paper,leaf,animation,path};
     flights.add(flight);
     animation.onfinish = () => settle(flight);
 }
@@ -528,8 +551,10 @@ export async function scatter() {
     document.addEventListener("visibilitychange",()=>{
         last = null;
         for (const f of flights) {
-            if (document.hidden) f.animation.pause();
-            else f.animation.play();
+            for (const anim of f.holder.getAnimations({subtree:true})) {
+                if (document.hidden) anim.pause();
+                else if (anim.playState === "paused") anim.play();
+            }
         }
         schedule();
     });
