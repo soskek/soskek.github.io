@@ -34,29 +34,20 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="stylesheet" href="assets/css/publication-demos.css?v=65aef887cf14">
   <style>
-    #canvas {
-      display: block;
+    #leaves {
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 10em;
-      /* 250px; 100%; */
-      touch-action: none;
-      /* opacity: 0.95; */
+      inset: 0 0 auto;
+      height: 11em;
       z-index: 1;
+      overflow: hidden;
+      background: white url("assets/gs/yellow.webp") center / max(2400px, 100%) auto no-repeat;
     }
-
-    @media screen and (max-width: 980px) {
-      #canvas {
-        display: none;
-      }
-    }
-
-    #message,
-    #progress {
-      display: none !important;
-    }
+    #leaves canvas { display: block; width: 100%; height: 100%; }
+    #canvas { visibility: hidden; touch-action: none; }
+    #canvas.ready { visibility: visible; background: white; cursor: grab; }
+    #canvas.ready:active { cursor: grabbing; }
+    @media (max-width: 1280px) { #leaves { height: 5em; } }
+    @media (max-width: 980px) { #leaves { display: none; background: none; } }
   </style>
 </head>
 
@@ -135,9 +126,7 @@
       <!-- <header class="major">
         <h2></h2>
       </header> -->
-      <div><!-- style="margin-bottom: 200px;">-->
-        <div id="progress"></div>
-        <div id="message"></div>
+      <div id="leaves" aria-hidden="true">
         <canvas id="canvas"></canvas>
       </div>
       <h2 style="display:inline">Sosuke Kobayashi</h2> /
@@ -323,7 +312,7 @@
   <script src="assets/js/breakpoints.min.js"></script>
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/sp.js"></script>
+  <script src="assets/js/sp.js?v=d0cf39867b35"></script>
   <script src="assets/js/publication-demos.js?v=e8f817f8b203"></script>
 
 </body>

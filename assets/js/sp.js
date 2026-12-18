@@ -153,7 +153,28 @@ function translate4(a, x, y, z) {
 function createWorker(self) {
     let buffer;
     let vertexCount = 0;
-    let viewProj;
+    let viewProj, patrol, lastPatrol;
+    // Conservative union of the vertex shader's clip tests across the entire
+    // orbit. The small header sees only a fraction of the scene. Keep all the
+    // indices for free camera movement, with an extra compact list for idle use.
+    function patrolIndices(data, sorted, { halfX, halfY, yaw, pitch, pivot }) {
+        const indices = new Uint32Array(sorted.length);
+        let n = 0;
+        for (const i of sorted) {
+            const x = Math.abs(data[i * 8]);
+            const y = data[i * 8 + 1], z = data[i * 8 + 2];
+            const v = Math.abs(.866025404 * y - .5 * z);
+            const depth = 5.4 + .5 * y + .866025404 * z;
+            const d = Math.abs(depth - pivot);
+            // Bound each coordinate using |sin(a)| <= |a| and 1-cos(a) <= a²/2.
+            const dx = yaw * (d + yaw * x / 2);
+            const dz = yaw * (x + yaw * d / 2);
+            const dy = pitch * (d + dz + pitch * v / 2);
+            const far = depth + dz + pitch * (v + pitch * (d + dz) / 2);
+            if (x <= dx + halfX * far && v <= dy + halfY * far) indices[n++] = i;
+        }
+        return indices.subarray(0, n);
+    }
     // 6*4 + 4 + 4 = 8*4
     // XYZ - Position (Float32)
     // XYZ - Scale (Float32)
@@ -280,7 +301,8 @@ function createWorker(self) {
                 lastProj[2] * viewProj[2] +
                 lastProj[6] * viewProj[6] +
                 lastProj[10] * viewProj[10];
-            if (Math.abs(dot - 1) < 0.01) {
+            if (Math.abs(dot - 1) < 0.01 && patrol?.halfX === lastPatrol?.halfX &&
+                patrol?.halfY === lastPatrol?.halfY) {
                 return;
             }
         } else {
@@ -288,7 +310,6 @@ function createWorker(self) {
             lastVertexCount = vertexCount;
         }
 
-        console.time("sort");
         let maxDepth = -Infinity;
         let minDepth = Infinity;
         let sizeList = new Int32Array(vertexCount);
@@ -305,7 +326,7 @@ function createWorker(self) {
         }
 
         // This is a 16 bit single-pass counting sort
-        let depthInv = (256 * 256) / (maxDepth - minDepth);
+        let depthInv = 65535 / Math.max(1, maxDepth - minDepth);
         let counts0 = new Uint32Array(256 * 256);
         for (let i = 0; i < vertexCount; i++) {
             sizeList[i] = ((sizeList[i] - minDepth) * depthInv) | 0;
@@ -318,12 +339,13 @@ function createWorker(self) {
         for (let i = 0; i < vertexCount; i++)
             depthIndex[starts0[sizeList[i]]++] = i;
 
-        console.timeEnd("sort");
 
         lastProj = viewProj;
-        self.postMessage({ depthIndex, viewProj, vertexCount }, [
-            depthIndex.buffer,
-        ]);
+        lastPatrol = patrol;
+        const compact = patrol && patrolIndices(f_buffer, depthIndex, patrol);
+        const transfers = [depthIndex.buffer];
+        if (compact) transfers.push(compact.buffer);
+        self.postMessage({ depthIndex, vertexCount, compact, patrol }, transfers);
     }
 
     function processPlyBuffer(inputBuffer) {
@@ -393,9 +415,7 @@ function createWorker(self) {
         }
         console.timeEnd("calculate importance");
 
-        console.time("sort");
         sizeIndex.sort((b, a) => sizeList[a] - sizeList[b]);
-        console.timeEnd("sort");
 
         // 6*4 + 4 + 4 = 8*4
         // XYZ - Position (Float32)
@@ -497,10 +517,12 @@ function createWorker(self) {
             postMessage({ buffer: buffer });
         } else if (e.data.buffer) {
             buffer = e.data.buffer;
+            lastVertexCount = -1;
             vertexCount = e.data.vertexCount;
         } else if (e.data.vertexCount) {
             vertexCount = e.data.vertexCount;
         } else if (e.data.view) {
+            patrol = e.data.patrol;
             viewProj = e.data.view;
             throttledSort();
         }
@@ -551,7 +573,10 @@ void main () {
     float radius = length(vec2((cov2d[0][0] - cov2d[1][1]) / 2.0, cov2d[0][1]));
     float lambda1 = mid + radius, lambda2 = mid - radius;
 
-    if(lambda2 < 0.0) return;
+    if (lambda2 <= 0.0) {
+        gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
+        return;
+    }
     vec2 diagonalVector = normalize(vec2(cov2d[0][1], lambda1 - cov2d[0][0]));
     vec2 majorAxis = min(sqrt(2.0 * lambda1), 1024.0) * diagonalVector;
     vec2 minorAxis = min(sqrt(2.0 * lambda2), 1024.0) * vec2(diagonalVector.y, -diagonalVector.x);
@@ -587,388 +612,56 @@ void main () {
 
 `.trim();
 
-// const vertexShaderSource = `
-// #version 300 es
-// precision highp float;
-// precision highp int;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-// uniform highp usampler2D u_texture;
-// uniform mat4 projection, view;
-// uniform vec2 focal;
-// uniform vec2 viewport;
-
-// in vec2 position;
-// in int index;
-
-// out vec4 vColor;
-// out vec2 vPosition;
-
-// out vec3 worldPos;
-// out vec3 ellipsoidCenter;
-// out vec3 ellipsoidScale;
-// out mat3 ellipsoidRotation;
-// out vec3 colorVert;
-// out float alphaVert;
-
-// void main () {
-//     uvec4 cen = texelFetch(u_texture, ivec2((uint(index) & 0x3ffu) << 1, uint(index) >> 10), 0);
-//     vec4 cam = view * vec4(uintBitsToFloat(cen.xyz), 1);
-//     vec4 pos2d = projection * cam;
-
-//     float clip = 1.2 * pos2d.w;
-//     if (pos2d.z < -clip || pos2d.x < -clip || pos2d.x > clip || pos2d.y < -clip || pos2d.y > clip) {
-//         gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
-//         return;
-//     }
-
-//     uvec4 cov = texelFetch(u_texture, ivec2(((uint(index) & 0x3ffu) << 1) | 1u, uint(index) >> 10), 0);
-//     vec2 u1 = unpackHalf2x16(cov.x), u2 = unpackHalf2x16(cov.y), u3 = unpackHalf2x16(cov.z);
-//     mat3 Vrk = mat3(u1.x, u1.y, u2.x, u1.y, u2.y, u3.x, u2.x, u3.x, u3.y);
-
-//     mat3 J = mat3(
-//         focal.x / cam.z, 0., -(focal.x * cam.x) / (cam.z * cam.z),
-//         0., -focal.y / cam.z, (focal.y * cam.y) / (cam.z * cam.z),
-//         0., 0., 0.
-//     );
-
-//     mat3 T = transpose(mat3(view)) * J;
-//     mat3 cov2d = transpose(T) * Vrk * T;
-
-//     float mid = (cov2d[0][0] + cov2d[1][1]) / 2.0;
-//     float radius = length(vec2((cov2d[0][0] - cov2d[1][1]) / 2.0, cov2d[0][1]));
-//     float lambda1 = mid + radius, lambda2 = mid - radius;
-
-//     if(lambda2 < 0.0) return;
-//     vec2 diagonalVector = normalize(vec2(cov2d[0][1], lambda1 - cov2d[0][0]));
-//     vec2 majorAxis = min(sqrt(2.0 * lambda1), 1024.0) * diagonalVector;
-//     vec2 minorAxis = min(sqrt(2.0 * lambda2), 1024.0) * vec2(diagonalVector.y, -diagonalVector.x);
-
-//     vColor = clamp(pos2d.z/pos2d.w+1.0, 0.0, 1.0) * vec4((cov.w) & 0xffu, (cov.w >> 8) & 0xffu, (cov.w >> 16) & 0xffu, (cov.w >> 24) & 0xffu) / 255.0;
-//     vPosition = position;
-
-//     vec2 vCenter = vec2(pos2d) / pos2d.w;
-//     gl_Position = vec4(
-//         vCenter
-//         + position.x * majorAxis / viewport
-//         + position.y * minorAxis / viewport, 0.0, 1.0);
-//     ellipsoidCenter = uintBitsToFloat(cen.xyz);
-//     ellipsoidScale = vec3(u1.x, u2.y, u3.y);
-//     ellipsoidRotation = Vrk;
-//     colorVert = vColor.xyz;
-//     alphaVert = vColor.a;
-
-// }
-// `.trim();
-// const fragmentShaderSource = `
-// #version 300 es
-// precision highp float;
-
-// in vec4 vColor;
-// in vec2 vPosition;
-
-// out vec4 fragColor;
-
-// void main () {
-//     float A = -dot(vPosition, vPosition);
-//     if (A < -4.0) discard;
-//     float B = exp(A) * vColor.a;
-//     fragColor = vec4(B * vColor.rgb, B);
-// }
-// `.trim();
-
-let isCancelled = false;
-
-async function main(canvas_id, splat_file) {
-    window.onload = function() {
-	var mainStyle = window.getComputedStyle(document.getElementById('main'));
-	//var paddingTop = mainStyle.getPropertyValue('padding-top');
-	var paddingTop = parseFloat(mainStyle.getPropertyValue('padding-top'));
-	var fontSize = parseFloat(mainStyle.getPropertyValue('font-size'));
-	var newHeight = paddingTop - fontSize;
-	document.getElementById('canvas').style.height = Math.max(newHeight, 0) + 'px';
-    };
-    let fr1_viewmat = [
-        0.7904178827384323,
-        0.24247926413912008,
-        -0.559770825525819,
-        0,
-        0.6130394243092205,
-        -0.3034626262638138,
-        0.7243570243351566,
-        0,
-        0.0006944498330240688,
-        -0.9241915042158818,
-        -0.39149659165132955,
-        0,
-        -0.8749779786491712,
-        1.3908480984582747,
-        4.2078145336481105,
-        0.9999999999999655
-    ];
-    let self_capture_tabletop_viewmat = [
-        0.9946619798365941,
-        0.010781669203044816,
-        0.08620499682011318,
-        0,
-        0.0022847182339568667,
-        0.9925114296092026,
-        -0.0866939568693991,
-        0,
-        -0.09165363739236856,
-        0.08448254826765994,
-        0.9959228432920705,
-        0,
-        0.09758557558131477,
-        0.036501412477465814,
-        0.4196678402867155,
-        0.9999999999999639
-    ];
-    let self_capture_office_viewmat = [
-        0.9783549242785416,
-        0.06394308201300135,
-        -0.18876685196984902,
-        0,
-        -0.08794849395278952,
-        0.9805693149232383,
-        -0.1528034065145092,
-        0,
-        0.17283879887589704,
-        0.16466709670890178,
-        0.9748905050643385,
-        0,
-        0.3549198773690259,
-        -0.32840763854098703,
-        0.7061614366159513,
-        0.9999999999999658
-    ]
-
-    let replica_office2_viewmat = [
-        -0.6466512795958084,
-        0.28589100472085477,
-        -0.7049882665809205,
-        0,
-        0.7553236367716935,
-        0.2225051456926244,
-        -0.6103914021955537,
-        0,
-        -0.016992251646402327,
-        -0.9374021226809318,
-        -0.3583134434782298,
-        0,
-        -1.1498975059809398,
-        -0.20529798771015764,
-        3.484871297434697,
-        0.9999999999999656
-    ]
-
-    let rotationAngle = 30 * Math.PI / 180; // look-down
-    let base_viewmat = [
-        1,
-        0,
-	0,
-        0,//
-        0,
-        Math.cos(rotationAngle),
-        Math.sin(rotationAngle),
-        0,//
-        0,
-        -Math.sin(rotationAngle),
-	Math.cos(rotationAngle),
-        0,//
-        0,
-        0,
-        5.4,
-        1,
-    ]
-
-
-    // check if mobile
-    if (/Mobi/.test(navigator.userAgent)) {
-        // The user is using a mobile device, including Apple devices
-        // hide the id demo
-        document.getElementById("button-fr1").style.display = "inline-block"
-        document.getElementsByClassName("info")[0].style.display = "none";
-        document.getElementsByClassName("info2")[0].style.display = "none";
-        document.getElementById("demo2").style.paddingBottom = "60vh"
-        // document.getElementById("demo2").style.width = "100%"
-        document.getElementById("demo2").style.margin = "0 -3rem"
-        if (canvas_id === "canvas") {
-            document.getElementById("demo").style.display = "none";
-            // document.getElementById("mobile-warning").style.display = "block";
-            return;
-        }
-        /*base_viewmat = [
-            1,
-            0,
-	    0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            0,
-            1,
-            0,
-            0,
-            0,
-            4,
-            1,
-        ]*/
-        self_capture_tabletop_viewmat = [
-            0.9794791344460615,
-            0.022959278494520938,
-            0.19233693539146077,
-            0,
-            0.014578754006883882,
-            0.9827672776782219,
-            -0.16295992714917282,
-            0,
-            -0.1988456085157114,
-            0.16113052564977032,
-            0.9705139760343017,
-            0,
-            0.08471473199401446,
-            0.048633068502783455,
-            1.212994948188399,
-            0.9999999999999646
-        ]
-        self_capture_office_viewmat = [
-            0.9847019594615198,
-            0.06568263058358115,
-            -0.1514854549859,
-            0,
-            -0.08418948310353587,
-            0.9799690283862734,
-            -0.15865949180058803,
-            0,
-            0.13516687321920323,
-            0.1675751097239512,
-            0.9803308109945124,
-            0,
-            0.300947141056725,
-            -0.31547917562946043,
-            2.121853535754159,
-            0.999999999999966
-        ]
-        fr1_viewmat = [
-            0.7464784073659367,
-            0.4433071008184796,
-            -0.49310120837444427,
-            0,
-            0.6641499885864413,
-            -0.5458692508956916,
-            0.503519169036486,
-            0,
-            -0.05144252486123077,
-            -0.7101644347247621,
-            -0.7074038042645462,
-            0,
-            -0.35710919102259475,
-            0.4016174820528486,
-            4.117047280814652,
-            0.9999999999999646
-        ]
-        replica_office2_viewmat = [
-            0.9982809453504782,
-            0.017977311695364748,
-            -0.0034598286627805837,
-            0,
-            0.012252622917587675,
-            -0.1860950008849781,
-            0.9786820341036575,
-            0,
-            0.012678401383684763,
-            -0.9854077488275149,
-            -0.19029142568458046,
-            0,
-            0.08764599617841475,
-            0.3223260084785061,
-            2.0337703394728797,
-            0.9999999999999655
-        ]
-
-
-
-    } else {
-        // The user is not using a mobile device
-        // console.log("Not a mobile device");
-    }
-
-    //let viewMatrix = fr1_viewmat;
-    let viewMatrix = base_viewmat;
-    let scale = 4;
-    if (splat_file === "assets/fr1_mono.splat") {
-        viewMatrix = fr1_viewmat;
-        scale = 4;
-    }
-    if (splat_file === "assets/self_capture_tabletop.splat") {
-        viewMatrix = self_capture_tabletop_viewmat;
-        scale = 1;
-    }
-    if (splat_file === "assets/self_capture_office.splat") {
-        viewMatrix = self_capture_office_viewmat;
-        scale = 1;
-    }
-    if (splat_file === "assets/replica_office2.splat") {
-        viewMatrix = replica_office2_viewmat;
-        scale = 3;
-    }
-
-    let carousel = true;
-    const params = new URLSearchParams(location.search);
+function linkedView() {
     try {
-        viewMatrix = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-        carousel = false;
-    } catch (err) { }
-    // const url = new URL(
-    //     "file:///Users/riku/phd/GaussianSplattingSLAM/assets/model.splat",
-    //     // "nike.splat",
-    //     // location.href,
-    //     // params.get("url") || "train.splat",
-    //     // "https://huggingface.co/cakewalk/splat-data/resolve/main/",
-    // );
-    const req = await fetch(splat_file, {
-        mode: "no-cors", // no-cors, *cors, same-origin
-        credentials: "omit", // include, *same-origin, omit
-    });
-    if (req.status != 200)
-        throw new Error(req.status + " Unable to load " + req.url + splat_file);
+        const v = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+        if (Array.isArray(v) && v.length === 16 && v.every(Number.isFinite)) return v;
+    } catch { /* An ordinary section anchor. */ }
+}
 
-    const rowLength = 3 * 4 + 3 * 4 + 4 + 4;
-    const reader = req.body.getReader();
-    let splatData = new Uint8Array(req.headers.get("content-length"));
+async function main(canvas, splat_file) {
+    // Default pose of yellow.splat. Keep in sync with patrolIndices.
+    const angle = Math.PI / 6;
+    const base_viewmat = [
+        1, 0, 0, 0,
+        0, Math.cos(angle), Math.sin(angle), 0,
+        0, -Math.sin(angle), Math.cos(angle), 0,
+        0, 0, 5.4, 1,
+    ];
 
-    const downsample =
-        splatData.length / rowLength > 500000 ? 1 : 1 / devicePixelRatio;
-
-    const worker = new Worker(
-        URL.createObjectURL(
-            new Blob(["(", createWorker.toString(), ")(self)"], {
-                type: "application/javascript",
-            }),
-        ),
-    );
-
-    const canvas = document.getElementById(canvas_id);
-    // const fps = document.getElementById("fps");
+    const scale = 4;
+    let viewMatrix = linkedView() || base_viewmat;
+    const tour = { yaw: .12, pitch: .024, pivot: 4.25, period: 26000 };
+    let automatic = viewMatrix === base_viewmat;
+    let animate = automatic && !reducedMotion.matches;
+    let tourTime = 0, previousTime = null;
+    let compactCount = 0, compactSize, compactBound = false;
+    const basePivot = translate4(invert4(base_viewmat), 0, 0, tour.pivot);
     let projectionMatrix;
+    const rowLength = 32;
+    const gl = canvas.getContext("webgl2", { antialias: false });
+    if (!gl) return;
 
-    const gl = canvas.getContext("webgl2", {
-        antialias: false,
-    });
+    // Never draw a partial set. The first records include very large background splats.
+    const response = await fetch(splat_file, { priority: "low" });
+    if (response.status !== 200) throw new Error("Model HTTP " + response.status);
+    const model = await response.arrayBuffer();
+    const count = 1090321; // yellow.splat
+    if (model.byteLength !== count * rowLength) throw new Error("Incomplete yellow.splat");
 
     const vertexShader = gl.createShader(gl.VERTEX_SHADER);
     gl.shaderSource(vertexShader, vertexShaderSource);
     gl.compileShader(vertexShader);
     if (!gl.getShaderParameter(vertexShader, gl.COMPILE_STATUS))
-        console.error(gl.getShaderInfoLog(vertexShader));
+        throw new Error(gl.getShaderInfoLog(vertexShader));
 
     const fragmentShader = gl.createShader(gl.FRAGMENT_SHADER);
     gl.shaderSource(fragmentShader, fragmentShaderSource);
     gl.compileShader(fragmentShader);
     if (!gl.getShaderParameter(fragmentShader, gl.COMPILE_STATUS))
-        console.error(gl.getShaderInfoLog(fragmentShader));
+        throw new Error(gl.getShaderInfoLog(fragmentShader));
 
     const program = gl.createProgram();
     gl.attachShader(program, vertexShader);
@@ -977,7 +670,7 @@ async function main(canvas_id, splat_file) {
     gl.useProgram(program);
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-        console.error(gl.getProgramInfoLog(program));
+        throw new Error(gl.getProgramInfoLog(program));
 
     gl.disable(gl.DEPTH_TEST); // Disable depth testing
 
@@ -1012,6 +705,7 @@ async function main(canvas_id, splat_file) {
     var u_textureLocation = gl.getUniformLocation(program, "u_texture");
     gl.uniform1i(u_textureLocation, 0);
 
+    const compactBuffer = gl.createBuffer();
     const indexBuffer = gl.createBuffer();
     const a_index = gl.getAttribLocation(program, "index");
     gl.enableVertexAttribArray(a_index);
@@ -1019,10 +713,34 @@ async function main(canvas_id, splat_file) {
     gl.vertexAttribIPointer(a_index, 1, gl.INT, false, 0, 0);
     gl.vertexAttribDivisor(a_index, 1);
 
+    const url = URL.createObjectURL(new Blob(["(", createWorker.toString(), ")(self)"],
+        { type: "application/javascript" }));
+    const worker = new Worker(url);
+    URL.revokeObjectURL(url);
+
+    let vertexCount = 0, frameId = 0, timer = 0;
+    let visible = false, failed = false, pendingSort = true;
+    const fallback = () => {
+        failed = true;
+        worker.terminate();
+        canvas.classList.remove("ready");
+        clearTimeout(timer);
+        cancelAnimationFrame(frameId);
+    };
+    canvas.addEventListener("webglcontextlost", fallback);
+    worker.onerror = fallback;
+
+    function requestDraw(sort = true) {
+        clearTimeout(timer);
+        pendingSort ||= sort;
+        if (!frameId && !failed && visible && !document.hidden && projectionMatrix)
+            frameId = requestAnimationFrame(draw);
+    }
+
     const resize = () => {
-        const canvas = document.getElementById(canvas_id);
         const canvasWidth = canvas.offsetWidth;
         const canvasHeight = canvas.offsetHeight;
+        if (!canvasWidth || !canvasHeight) return;
 
         gl.uniform2fv(u_focal, new Float32Array([camera.fx, camera.fy]));
 
@@ -1034,31 +752,46 @@ async function main(canvas_id, splat_file) {
         );
 
         gl.uniform2fv(u_viewport, new Float32Array([canvasWidth, canvasHeight]));
-        gl.canvas.width = Math.round(canvasWidth / downsample);
-        gl.canvas.height = Math.round(canvasHeight / downsample);
+        gl.canvas.width = canvasWidth;
+        gl.canvas.height = canvasHeight;
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 
         gl.uniformMatrix4fv(u_projection, false, projectionMatrix);
     };
 
-    window.addEventListener("resize", resize);
+    new ResizeObserver(() => {
+        resize();
+        requestDraw();
+    }).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting && entry.intersectionRatio > 0;
+        previousTime = null;
+        requestDraw();
+    }, { threshold: [0, .01] }).observe(canvas);
+    document.addEventListener("visibilitychange", () => {
+        previousTime = null;
+        requestDraw();
+    });
+    reducedMotion.addEventListener("change", () => {
+        if (automatic) resetCamera();
+    });
     resize();
 
     worker.onmessage = (e) => {
         if (e.data.buffer) {
-            splatData = new Uint8Array(e.data.buffer);
+            const splatData = new Uint8Array(e.data.buffer);
             const blob = new Blob([splatData.buffer], {
                 type: "application/octet-stream",
             });
             const link = document.createElement("a");
-            console.log("downloading")
             link.download = "model.splat";
             link.href = URL.createObjectURL(blob);
             document.body.appendChild(link);
             link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(link.href), 60000);
         } else if (e.data.texdata) {
             const { texdata, texwidth, texheight } = e.data;
-            // console.log(texdata)
             gl.bindTexture(gl.TEXTURE_2D, texture);
             gl.texParameteri(
                 gl.TEXTURE_2D,
@@ -1087,33 +820,42 @@ async function main(canvas_id, splat_file) {
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
         } else if (e.data.depthIndex) {
-            const { depthIndex, viewProj } = e.data;
+            const { depthIndex, compact, patrol } = e.data;
+            compactSize = patrol;
+            compactCount = compact?.length || 0;
+            if (compactCount) {
+                gl.bindBuffer(gl.ARRAY_BUFFER, compactBuffer);
+                gl.bufferData(gl.ARRAY_BUFFER, compact, gl.STATIC_DRAW);
+            }
             gl.bindBuffer(gl.ARRAY_BUFFER, indexBuffer);
             gl.bufferData(gl.ARRAY_BUFFER, depthIndex, gl.DYNAMIC_DRAW);
             vertexCount = e.data.vertexCount;
+            requestDraw(false);
         }
     };
 
-    let activeKeys = [];
-
-    window.addEventListener("blur", () => {
-        activeKeys = [];
-    });
-
+    function setView(matrix) {
+        automatic = animate = false;
+        viewMatrix = matrix;
+        requestDraw();
+    }
+    function resetCamera() {
+        viewMatrix = base_viewmat;
+        automatic = true;
+        animate = automatic && !reducedMotion.matches;
+        tourTime = 0;
+        previousTime = null;
+        requestDraw();
+    }
+    canvas.addEventListener("dblclick", resetCamera);
     let startX, startY, down;
     canvas.addEventListener("mousedown", (e) => {
-        carousel = false;
         e.preventDefault();
         startX = e.clientX;
         startY = e.clientY;
-        // down = e.ctrlKey || e.metaKey ? 2 : 1;
-        down = 1;
-        if (e && (e.button == 1 || 1 == e.button & 2)) {
-            down = 3;
-        }
+        down = e.button === 1 ? 3 : e.button === 2 ? 2 : 1;
     });
     canvas.addEventListener("contextmenu", (e) => {
-        carousel = false;
         e.preventDefault();
         startX = e.clientX;
         startY = e.clientY;
@@ -1121,6 +863,7 @@ async function main(canvas_id, splat_file) {
     });
 
     canvas.addEventListener("mousemove", (e) => {
+        if (!down || (e.clientX === startX && e.clientY === startY)) return;
         e.preventDefault();
         if (down == 1) {
             let inv = invert4(viewMatrix);
@@ -1135,7 +878,7 @@ async function main(canvas_id, splat_file) {
             // let postAngle = Math.atan2(inv[0], inv[10])
             // inv = rotate4(inv, postAngle - preAngle, 0, 0, 1)
             // console.log(postAngle)
-            viewMatrix = invert4(inv);
+            setView(invert4(inv));
 
             startX = e.clientX;
             startY = e.clientY;
@@ -1150,7 +893,7 @@ async function main(canvas_id, splat_file) {
                 0,
             );
             // inv[13] = preY;
-            viewMatrix = invert4(inv);
+            setView(invert4(inv));
 
             startX = e.clientX;
             startY = e.clientY;
@@ -1165,7 +908,7 @@ async function main(canvas_id, splat_file) {
                 (10 * (e.clientY - startY)) / innerHeight,
             );
             // inv[13] = preY;
-            viewMatrix = invert4(inv);
+            setView(invert4(inv));
 
             startX = e.clientX;
             startY = e.clientY;
@@ -1192,7 +935,7 @@ async function main(canvas_id, splat_file) {
             e.preventDefault();
             let inv = invert4(viewMatrix);
             inv = translate4(inv, 0, 0, -(e.deltaY / innerHeight) * 10);
-            viewMatrix = invert4(inv);
+            setView(invert4(inv));
             return;
         }
     });
@@ -1205,13 +948,10 @@ async function main(canvas_id, splat_file) {
         (e) => {
             e.preventDefault();
             if (e.touches.length === 1) {
-                carousel = false;
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
                 down = 1;
             } else if (e.touches.length === 2) {
-                console.log('beep')
-                carousel = false;
                 startX = e.touches[0].clientX;
                 altX = e.touches[1].clientX;
                 startY = e.touches[0].clientY;
@@ -1238,7 +978,7 @@ async function main(canvas_id, splat_file) {
                 inv = rotate4(inv, dy, 1, 0, 0);
                 inv = translate4(inv, 0, 0, -d);
 
-                viewMatrix = invert4(inv);
+                setView(invert4(inv));
 
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
@@ -1275,7 +1015,7 @@ async function main(canvas_id, splat_file) {
                 inv = translate4(inv, 0, 0, 3 * (1 - dscale));
                 // inv[13] = preY;
 
-                viewMatrix = invert4(inv);
+                setView(invert4(inv));
 
                 startX = e.touches[0].clientX;
                 altX = e.touches[1].clientX;
@@ -1296,67 +1036,55 @@ async function main(canvas_id, splat_file) {
         { passive: false },
     );
 
-    let jumpDelta = 0;
-    let vertexCount = 0;
-
-    let lastFrame = 0;
-    let avgFps = 0;
-    let start = 0;
-
-
-    let leftGamepadTrigger, rightGamepadTrigger;
-
-    const frame = (now) => {
-        // console.log(splat_file)
-        // console.log(viewMatrix)
-        let inv = invert4(viewMatrix);
-
-        viewMatrix = invert4(inv);
-
-        let inv2 = invert4(viewMatrix);
-        let actualViewMatrix = invert4(inv2);
-
-        const viewProj = multiply4(projectionMatrix, actualViewMatrix);
-        worker.postMessage({ view: viewProj });
-
-        const currentFps = 1000 / (now - lastFrame) || 0;
-        avgFps = avgFps * 0.9 + currentFps * 0.1;
-
-        if (vertexCount > 0) {
-            // document.getElementById("spinner").style.display = "none";
-            gl.uniformMatrix4fv(u_view, false, actualViewMatrix);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.drawArraysInstanced(gl.TRIANGLE_FAN, 0, 4, vertexCount);
-        } else {
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            // document.getElementById("spinner").style.display = "";
-            start = Date.now() + 2000;
+    function draw(now) {
+        frameId = 0;
+        if (!visible || document.hidden || failed || !canvas.offsetWidth) return;
+        if (vertexCount && animate) {
+            if (previousTime !== null) tourTime += Math.min(150, now - previousTime);
+            previousTime = now;
+            const phase = 2 * Math.PI * tourTime / tour.period;
+            let world = rotate4(basePivot, tour.yaw * Math.sin(phase), 0, 1, 0);
+            world = rotate4(world, tour.pitch * Math.sin(2 * phase), 1, 0, 0);
+            viewMatrix = invert4(translate4(world, 0, 0, -tour.pivot));
+            // The whole path is within the depth sort tolerance of the default view.
+            timer = setTimeout(() => requestDraw(false), 58);
         }
-        const progress = (100 * vertexCount) / (splatData.length / rowLength);
-        if (progress < 100) {
-            document.getElementById("progress").style.width = progress + "%";
-        } else {
-            document.getElementById("progress").style.display = "none";
+        // Round the conservative bounds up to avoid sorting a million points
+        // for every pixel of a window resize.
+        const halfX = .605 * Math.ceil(canvas.width / 64) * 64 / camera.fx;
+        const halfY = .605 * canvas.height / camera.fy;
+        if (pendingSort) {
+            const view = multiply4(projectionMatrix, animate ? base_viewmat : viewMatrix);
+            const patrol = animate ? { ...tour, halfX, halfY } : null;
+            worker.postMessage({ view, patrol });
+            pendingSort = false;
         }
-        // fps.innerText = Math.round(avgFps) + " fps";
-        lastFrame = now;
-        if (isCancelled && canvas_id === "canvas2") {
-            return;
+        if (!vertexCount) return;
+        const compact = animate && compactCount > 0 &&
+            compactSize.halfX >= halfX && compactSize.halfY >= halfY;
+        if (compact !== compactBound) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, compact ? compactBuffer : indexBuffer);
+            gl.vertexAttribIPointer(a_index, 1, gl.INT, 0, 0);
+            compactBound = compact;
         }
-        requestAnimationFrame(frame);
-    };
-    isCancelled = false;
-    frame();
+        gl.uniformMatrix4fv(u_view, false, viewMatrix);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArraysInstanced(gl.TRIANGLE_FAN, 0, 4, compact ? compactCount : vertexCount);
+        if (!canvas.classList.contains("ready")) {
+            if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return fallback();
+            canvas.classList.add("ready");
+        }
+    }
 
     const selectFile = (file) => {
         const fr = new FileReader();
         if (/\.json$/i.test(file.name)) {
             fr.onload = () => {
                 cameras = JSON.parse(fr.result);
-                viewMatrix = getViewMatrix(cameras[0]);
+                setView(getViewMatrix(cameras[0]));
                 projectionMatrix = getProjectionMatrix(
-                    camera.fx / downsample,
-                    camera.fy / downsample,
+                    camera.fx,
+                    camera.fy,
                     canvas.width,
                     canvas.height,
                 );
@@ -1366,9 +1094,9 @@ async function main(canvas_id, splat_file) {
             };
             fr.readAsText(file);
         } else {
-            stopLoading = true;
+            automatic = animate = false;
             fr.onload = () => {
-                splatData = new Uint8Array(fr.result);
+                const splatData = new Uint8Array(fr.result);
                 console.log("Loaded", Math.floor(splatData.length / rowLength));
 
                 if (
@@ -1385,57 +1113,74 @@ async function main(canvas_id, splat_file) {
                         vertexCount: Math.floor(splatData.length / rowLength),
                     });
                 }
+                requestDraw();
             };
             fr.readAsArrayBuffer(file);
         }
     };
 
-    window.addEventListener("hashchange", (e) => {
-        try {
-            viewMatrix = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-            carousel = false;
-        } catch (err) { }
+    window.addEventListener("hashchange", () => {
+        const view = linkedView();
+        if (view) setView(view);
     });
 
-    const preventDefault = (e) => {
+    // Keep the viewer's local file support confined to the 3D canvas.
+    canvas.addEventListener("dragover", (e) => {
+        if (e.dataTransfer?.types.includes("Files")) e.preventDefault();
+    });
+    canvas.addEventListener("drop", (e) => {
+        const file = e.dataTransfer?.files[0];
+        if (!file) return;
         e.preventDefault();
-        e.stopPropagation();
-    };
-    document.addEventListener("dragenter", preventDefault);
-    document.addEventListener("dragover", preventDefault);
-    document.addEventListener("dragleave", preventDefault);
-    document.addEventListener("drop", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        selectFile(e.dataTransfer.files[0]);
+        if (/\.(ply|splat|json)$/i.test(file.name)) selectFile(file);
     });
 
-    let bytesRead = 0;
-    let lastVertexCount = -1;
-    let stopLoading = false;
-
-    while (true) {
-        const { done, value } = await reader.read();
-        if (done || stopLoading) break;
-
-        splatData.set(value, bytesRead);
-        bytesRead += value.length;
-
-        if (vertexCount > lastVertexCount) {
-            worker.postMessage({
-                buffer: splatData.buffer,
-                vertexCount: Math.floor(bytesRead / rowLength),
-            });
-            lastVertexCount = vertexCount;
+    const seeds = collectGold(model);
+    leaves.goldenPoint = target => {
+        if (!canvas.classList.contains("ready")) return;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const v = viewMatrix;
+        const safeLeft = document.getElementById("header").getBoundingClientRect().right + 75;
+        const points = [];
+        for (const {x,y,z,rgb} of seeds) {
+            const d = v[2]*x + v[6]*y + v[10]*z + v[14];
+            if (d <= 0) continue;
+            const u = w/2 + camera.fx * (v[0]*x + v[4]*y + v[8]*z + v[12])/d;
+            const t = h/2 + camera.fy * (v[1]*x + v[5]*y + v[9]*z + v[13])/d;
+            if (u > safeLeft && u < w - 90 && Math.abs(u-target) < 305 &&
+                t > Math.max(28, h*.44) && t < h-8) points.push({x:u,y:t,rgb});
         }
-    }
-    if (!stopLoading)
-        worker.postMessage({
-            buffer: splatData.buffer,
-            vertexCount: Math.floor(bytesRead / rowLength),
-        });
+        return points[Math.floor(Math.random()*points.length)];
+    };
+    worker.postMessage({ buffer: model, vertexCount: count }, [model]);
 }
 
-main("canvas", "assets/gs/yellow.splat").catch((err) => {
-    document.getElementById("message").innerText = err.toString();
+const leaves = document.getElementById("leaves");
+
+function loadScene() {
+    if (navigator.connection?.saveData) return;
+    main(document.getElementById("canvas"), "assets/gs/yellow.splat").catch(console.warn);
+}
+
+const headerObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || !entry.target.offsetWidth) return;
+    headerObserver.disconnect();
+    loadScene();
 });
+// Wait for the initial anchor jump before deciding to load the model.
+window.addEventListener("load", () => requestAnimationFrame(() =>
+    requestAnimationFrame(() => headerObserver.observe(leaves))
+));
+
+// Retain only a few yellow seeds, never the whole model on the main thread.
+function collectGold(model) {
+    const xyz = new Float32Array(model), rgba = new Uint8Array(model), seeds = [];
+    for (let i=0; i<xyz.length; i+=8*41) {
+        const j = 4*i+24, r = rgba[j], g = rgba[j+1], b = rgba[j+2];
+        if (r<177 || g<112 || r-g<14 || g-b<48 || rgba[j+3]<108) continue;
+        seeds.push({x:xyz[i],y:xyz[i+1],z:xyz[i+2],rgb:[r,g,b]});
+    }
+    return seeds;
+}
+
+import("./ginkgo.js?v=c350ee1c0374").then(({scatter}) => scatter()).catch(console.warn);
