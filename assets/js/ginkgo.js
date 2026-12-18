@@ -111,71 +111,58 @@ function node(tag) {
     return el;
 }
 
-function fan(rgb, detailed, leaf = node("canvas")) {
+function fan(rgb) {
+    const leaf = node("canvas");
     const [r,g,b] = rgb;
     const shade = (light,amount) => 'rgb(' + [r,g,b].map(x =>
         Math.round(x + (light-x)*amount)).join(',') + ')';
     const gold = shade(255,.07), amber = shade(55,.22), stem = shade(25,.48);
-    if (leaf.width !== (detailed ? 72 : 13)) leaf.width = detailed ? 72 : 13;
-    if (leaf.height !== (detailed ? 68 : 12)) leaf.height = detailed ? 68 : 12;
+    // Use the same supersampled fan in the air and on the title.
+    leaf.width = 72;
+    leaf.height = 68;
     const ctx = leaf.getContext("2d");
-    ctx.clearRect(0,0,leaf.width,leaf.height);
-    if (detailed) {
-        // Draw at 4x while turning, then resolve to the tiny pixel fan at rest.
-        ctx.scale(4,4);
-        ctx.lineCap = "round";
-        ctx.strokeStyle = stem;
-        ctx.lineWidth = .72;
-        ctx.beginPath();
-        ctx.moveTo(8.2,16.6);
-        ctx.quadraticCurveTo(9.4,14.5,9,10.8);
-        ctx.stroke();
+    ctx.scale(4,4);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = stem;
+    ctx.lineWidth = .72;
+    ctx.beginPath();
+    ctx.moveTo(8.2,16.6);
+    ctx.quadraticCurveTo(9.4,14.5,9,10.8);
+    ctx.stroke();
 
-        const wash = ctx.createRadialGradient(9,12,1,9,12,12);
-        wash.addColorStop(0,amber);
-        wash.addColorStop(.61,gold);
-        wash.addColorStop(1,shade(255,.32));
-        ctx.fillStyle = wash;
-        ctx.beginPath();
-        ctx.moveTo(9,12.1);
-        ctx.bezierCurveTo(7.1,9.5,2.8,9.2,.45,5.9);
-        ctx.quadraticCurveTo(.62,4.1,2.2,3.7);
-        ctx.quadraticCurveTo(3,1.78,4.65,2.05);
-        ctx.quadraticCurveTo(6.2,.48,7.9,1.35);
-        ctx.quadraticCurveTo(8.15,4.3,9.2,5.9);
-        ctx.quadraticCurveTo(9.8,3.9,10.15,1.3);
-        ctx.quadraticCurveTo(11.7,.45,13.2,1.7);
-        ctx.quadraticCurveTo(15.2,1.6,15.75,3.45);
-        ctx.quadraticCurveTo(17.6,4.2,17.6,5.8);
-        ctx.bezierCurveTo(15.7,9,11.3,8.9,9,12.1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.clip();
-        ctx.strokeStyle = shade(48,.17);
-        ctx.lineWidth = .68;
-        ctx.stroke();
-        for (const side of [-1,1]) {
-            for (let i=1;i<=5;i++) {
-                const dx = side*i;
-                ctx.strokeStyle = i%2 ? shade(255,.41) : shade(70,.16);
-                ctx.lineWidth = i%2 ? .42 : .3;
-                ctx.beginPath();
-                ctx.moveTo(9,11.8);
-                ctx.quadraticCurveTo(9+dx*.58,7,9+dx*2.65,1);
-                ctx.stroke();
-            }
+    const wash = ctx.createRadialGradient(9,12,1,9,12,12);
+    wash.addColorStop(0,amber);
+    wash.addColorStop(.61,gold);
+    wash.addColorStop(1,shade(255,.32));
+    ctx.fillStyle = wash;
+    ctx.beginPath();
+    ctx.moveTo(9,12.1);
+    ctx.bezierCurveTo(7.1,9.5,2.8,9.2,.45,5.9);
+    ctx.quadraticCurveTo(.62,4.1,2.2,3.7);
+    ctx.quadraticCurveTo(3,1.78,4.65,2.05);
+    ctx.quadraticCurveTo(6.2,.48,7.9,1.35);
+    ctx.quadraticCurveTo(8.15,4.3,9.2,5.9);
+    ctx.quadraticCurveTo(9.8,3.9,10.15,1.3);
+    ctx.quadraticCurveTo(11.7,.45,13.2,1.7);
+    ctx.quadraticCurveTo(15.2,1.6,15.75,3.45);
+    ctx.quadraticCurveTo(17.6,4.2,17.6,5.8);
+    ctx.bezierCurveTo(15.7,9,11.3,8.9,9,12.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = shade(48,.17);
+    ctx.lineWidth = .68;
+    ctx.stroke();
+    for (const side of [-1,1]) {
+        for (let i=1;i<=5;i++) {
+            const dx = side*i;
+            ctx.strokeStyle = i%2 ? shade(255,.41) : shade(70,.16);
+            ctx.lineWidth = i%2 ? .42 : .3;
+            ctx.beginPath();
+            ctx.moveTo(9,11.8);
+            ctx.quadraticCurveTo(9+dx*.58,7,9+dx*2.65,1);
+            ctx.stroke();
         }
-    } else {
-        leaf.style.imageRendering = "pixelated";
-        const colors = {a:shade(255,.27),b:gold,c:amber,d:stem};
-        [
-            "...aaa.aaa...", ".aabba.bbaa..", ".abbbb.bbbba.",
-            "abbbbbcbbbbba", "bbbcbbcbbcbbb", ".bbbcbbbccbc.",
-            "...bbcbbcc...", ".....ccc.....", "......c......",
-            "......d......", "......d......", "......d......"
-        ].forEach((row,y) => [...row].forEach((k,x) => {
-            if (k !== ".") { ctx.fillStyle=colors[k];ctx.fillRect(x,y,1,1); }
-        }));
     }
     return leaf;
 }
@@ -186,7 +173,7 @@ function stamp(rgb) {
     const key = rgb.join(",");
     if (!stamps.has(key)) {
         if (stamps.size >= 48) stamps.delete(stamps.keys().next().value);
-        stamps.set(key,fan(rgb,false));
+        stamps.set(key,fan(rgb));
     }
     return stamps.get(key);
 }
@@ -196,7 +183,8 @@ function paint(paper,leaf,bitmap) {
     ctx.translate(leaf.x+pad, leaf.y+20);
     ctx.scale(leaf.size,leaf.size*leaf.flatten);
     ctx.rotate(leaf.angle*Math.PI/180);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(bitmap || stamp(leaf.rgb),-9,-8.5,18,17);
     ctx.restore();
 }
@@ -226,7 +214,7 @@ function redraw(paper) {
 
 function settle(flight) {
     if (!flights.delete(flight)) return;
-    const {paper,leaf,holder,pixel} = flight;
+    const {paper,leaf,holder,bitmap} = flight;
     paper.incoming--;
     flight.animation.cancel();
     holder.remove();
@@ -234,7 +222,7 @@ function settle(flight) {
     Object.assign(leaf,{x,y,flatten:squash});
     if (!paper.strip) prepareStrip(paper);
     paper.pile.push(leaf);
-    paint(paper,leaf,pixel);
+    paint(paper,leaf,bitmap);
 }
 
 // Compute a short trajectory once. Time is in seconds, velocity in CSS px/s.
@@ -356,32 +344,19 @@ function glide(leaf,source,end,gust) {
 
 function fly(paper,leaf,source,gust) {
     const holder = source.carry?.holder ?? node("span");
-    const pixel = source.carry?.pixel ?? fan(leaf.rgb,false);
+    const bitmap = source.carry?.bitmap ?? fan(leaf.rgb);
     if (!source.carry) {
         holder.style.zIndex = "3";
-        holder.append(pixel);
+        holder.append(bitmap);
         document.body.append(holder);
     }
     const path = glide(leaf,source,target(paper,leaf),gust);
     const duration = path.at(-1).time;
-    // Keep the outline smooth during flight. The final turn into the paper
-    // restores the same pixel art as the other little illustrations.
-    const detailed = source.carry?.detailed ?? fan(leaf.rgb,true);
-    if (!source.carry) holder.append(detailed);
-    const initial = source.carry ? Number(getComputedStyle(detailed).opacity) :
-        (gust ? 0 : 1);
-    const fade = Math.min(.6, duration*.42);
-    const offsets = [0, .19, 1-fade/duration, 1-.13/duration, 1];
-    for (const el of [detailed,pixel]) {
-        for (const animation of el.getAnimations()) animation.cancel();
-        const opacity = el === detailed ? [initial,1,1,0,0] : [1-initial,0,0,1,1];
-        el.animate({opacity,offset:offsets},{duration:duration*1000,fill:"forwards"});
-    }
     const frames = path.map(f=>({offset:f.time/duration,opacity:f.opacity,
         transform:pose(f.x,f.y,f.angle,f.size,f.fold,f.squash)}));
     paper.incoming++;
     const animation = holder.animate(frames,{duration:duration*1000,fill:"forwards"});
-    const flight = {holder,pixel,detailed,paper,leaf,animation,path};
+    const flight = {holder,bitmap,paper,leaf,animation,path};
     flights.add(flight);
     animation.onfinish = () => settle(flight);
 }
@@ -551,10 +526,8 @@ export async function scatter() {
     document.addEventListener("visibilitychange",()=>{
         last = null;
         for (const f of flights) {
-            for (const anim of f.holder.getAnimations({subtree:true})) {
-                if (document.hidden) anim.pause();
-                else if (anim.playState === "paused") anim.play();
-            }
+            if (document.hidden) f.animation.pause();
+            else if (f.animation.playState === "paused") f.animation.play();
         }
         schedule();
     });

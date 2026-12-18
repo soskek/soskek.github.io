@@ -1183,4 +1183,4 @@ function collectGold(model) {
     return seeds;
 }
 
-import("./ginkgo.js?v=7e7c974b2687").then(({scatter}) => scatter()).catch(console.warn);
+import("./ginkgo.js?v=0e46b089aede").then(({scatter}) => scatter()).catch(console.warn);
