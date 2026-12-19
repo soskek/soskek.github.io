@@ -70,6 +70,29 @@
     ["#.", ".#"],
   ];
 
+  // A staircase illustration of the title, not measured layer statistics.
+  function finalLayerJumps(scene, t) {
+    const { ctx, graphics: { rect, stamp } } = scene;
+    const levels = [15, 14, 13, 12, 11, 5];
+    const progress = 4 * ease(t, .04, .61) + ease(t, .68, .94);
+    const step = Math.min(4, Math.floor(progress));
+    const f = progress - step;
+    const x = 4 + 6 * progress;
+    const y = mix(levels[step], levels[step + 1], f) - (step === 4 ? 16 : 6) * f * (1 - f);
+    for (let i = 0; i < levels.length; i++) {
+      const top = levels[i];
+      ctx.globalAlpha = i <= progress ? .18 : .08;
+      rect(2 + 6 * i, top, 5, 17 - top);
+      ctx.globalAlpha = i <= progress ? .8 : .36;
+      rect(2 + 6 * i, top, 5, .5);
+    }
+    ctx.globalAlpha = 1;
+    const crouch = (t > .61 && t < .68) || (t > .94 && t < .97);
+    const sprite = crouch ? ["##.#", "####", "#..#"] :
+      f > .05 && f < .95 ? [".##.", "##.#", "####", "#..#"] : [".##.", "##.#", "####", ".##."];
+    stamp(sprite, x - 2, y - sprite.length);
+  }
+
   function blocks(scene, t) {
     const { ctx, graphics: { rect, line, stamp } } = scene;
     const grouped = ease(t, .14, .49);
@@ -1173,7 +1196,7 @@
   }
 
   const drawScene = {
-    blocks, plant: field, tickets, influence, words, unknown, entity,
+    finalLayerJumps, blocks, plant: field, tickets, influence, words, unknown, entity,
     expansion, sfmCorrection, shiftedPosition, temporalGan,
     headDimension, learningRate, vocabEncounter, sharedEmbedding, dqnTamer,
     lossSpikes, bottomToTop, dependencyExamples, spanExamples, selfExamination,
@@ -1181,7 +1204,7 @@
     physicsTraffic, stanceDetection, hiddenTraffic, metadataConditioning,
   };
   const durations = {
-    blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
+    finalLayerJumps: 3500, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
     expansion: 4900, sfmCorrection: 4700, shiftedPosition: 4300, temporalGan: 5600,
     headDimension: 4300, learningRate: 4550, vocabEncounter: 4200, sharedEmbedding: 8000, dqnTamer: 6250,
     lossSpikes: 4300, bottomToTop: 4200, dependencyExamples: 4100,
