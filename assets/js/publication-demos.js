@@ -70,27 +70,28 @@
     ["#.", ".#"],
   ];
 
-  // A staircase illustration of the title, not measured layer statistics.
+  // Fig. 5a–b: Logit Lens top-1 readouts for the Helen example, layers 12–16.
+  // The dark cells indicate a matching token, not a probability.
   function finalLayerJumps(scene, t) {
-    const { ctx, graphics: { rect, stamp } } = scene;
-    const levels = [15, 14, 13, 12, 11, 5];
-    const progress = 4 * ease(t, .04, .61) + ease(t, .68, .94);
-    const step = Math.min(4, Math.floor(progress));
-    const f = progress - step;
-    const x = 4 + 6 * progress;
-    const y = mix(levels[step], levels[step + 1], f) - (step === 4 ? 16 : 6) * f * (1 - f);
-    for (let i = 0; i < levels.length; i++) {
-      const top = levels[i];
-      ctx.globalAlpha = i <= progress ? .18 : .08;
-      rect(2 + 6 * i, top, 5, 17 - top);
-      ctx.globalAlpha = i <= progress ? .8 : .36;
-      rect(2 + 6 * i, top, 5, .5);
-    }
-    ctx.globalAlpha = 1;
-    const crouch = (t > .61 && t < .68) || (t > .94 && t < .97);
-    const sprite = crouch ? ["##.#", "####", "#..#"] :
-      f > .05 && f < .95 ? [".##.", "##.#", "####", "#..#"] : [".##.", "##.#", "####", ".##."];
-    stamp(sprite, x - 2, y - sprite.length);
+    const { ctx, view } = scene;
+    const layers = scene.layers ??= [...view.querySelectorAll(".lens-layer")];
+    const shift = Math.round(37 * (ease(t, .52, .60) + ease(t, .76, .84)));
+    view.style.setProperty("--shift", -shift + "px");
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    ctx.rect(49, 0, 111, 72);
+    ctx.clip();
+    layers.forEach((layer, i) => {
+      const visible = i === 0 ? 1 : ease(t, [.0, .12, .28, .53, .77][i], [0, .18, .34, .60, .84][i]);
+      layer.style.opacity = visible;
+      for (let row = 0; row < 2; row++) {
+        const match = layer.children[row + 1].tagName === "STRONG";
+        ctx.globalAlpha = visible * (match ? 1 : .09);
+        ctx.fillRect(50 + i * 37 - shift, 23 + row * 22, 35, 20);
+      }
+    });
+    ctx.restore();
   }
 
   function blocks(scene, t) {
@@ -1204,7 +1205,7 @@
     physicsTraffic, stanceDetection, hiddenTraffic, metadataConditioning,
   };
   const durations = {
-    finalLayerJumps: 3500, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
+    finalLayerJumps: 5400, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
     expansion: 4900, sfmCorrection: 4700, shiftedPosition: 4300, temporalGan: 5600,
     headDimension: 4300, learningRate: 4550, vocabEncounter: 4200, sharedEmbedding: 8000, dqnTamer: 6250,
     lossSpikes: 4300, bottomToTop: 4200, dependencyExamples: 4100,

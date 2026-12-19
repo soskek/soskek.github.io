@@ -17,6 +17,30 @@
     color: var(--ink);
     font: 10px/12px system-ui, -apple-system, "Hiragino Sans", sans-serif;
   }
+#publications .lens-labels, #publications .lens-layer {
+    display: grid;
+    grid-template-rows: 16px 20px 20px;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+  }
+#publications .lens-labels { position: absolute; top: 5px; left: 0; }
+#publications .lens-window {
+    position: absolute;
+    left: 49px;
+    top: 5px;
+    width: 111px;
+    overflow: hidden;
+    display: flex;
+    text-align: center;
+  }
+#publications .lens-layer { flex: 0 0 37px; transform: translateX(var(--shift, -74px)); }
+#publications .lens-layer > :first-child, #publications .lens-labels > :first-child {
+    font-size: 9px;
+    font-weight: 550;
+    opacity: .72;
+  }
+#publications .lens-layer strong { color: var(--demo-paper); font-weight: 650; }
 #publications .review {
     position: absolute;
     top: 32px;

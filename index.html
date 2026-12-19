@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary">
   <!--<link rel="stylesheet" href="assets/css/academicons.min.css">-->
   <link rel="stylesheet" href="assets/css/main.css">
-  <link rel="stylesheet" href="assets/css/publication-demos.css?v=65aef887cf14">
+  <link rel="stylesheet" href="assets/css/publication-demos.css?v=f192262203d0">
   <style>
     #leaves {
       position: absolute;
@@ -179,7 +179,15 @@
             
           </div>
           <figure class="paper-demo" data-scene="finalLayerJumps">
-      <canvas width="80" height="36" role="img" lang="ja" aria-label="最終層でのジャンプを階段に見立てたイラスト。小さな段を順に進み、最後の高い段へ大きく跳び上がる"></canvas>
+      <canvas width="160" height="72" role="img" lang="ja" aria-label="論文の図5の例。第12〜16層の Logit Lens の第1候補を比較。正解の Helen が初めて第1候補になるのは、バッファ層を追加したモデルでは第14層、ベースラインでは第16層。"></canvas>
+      <div class="lens-labels" aria-hidden="true"><span>Logit Lens</span><span>Baseline</span><span>+ Buffer</span></div>
+      <div class="lens-window" aria-hidden="true">
+        <div class="lens-layer"><span>L12</span><span>the</span><span>the</span></div>
+        <div class="lens-layer"><span>L13</span><span>the</span><span>Mrs</span></div>
+        <div class="lens-layer"><span>L14</span><span>her</span><strong>Helen</strong></div>
+        <div class="lens-layer"><span>L15</span><span>her</span><strong>Helen</strong></div>
+        <div class="lens-layer"><span>L16</span><strong>Helen</strong><strong>Helen</strong></div>
+      </div>
     </figure>
         </article>
         
@@ -1553,7 +1561,7 @@
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/sp.js?v=2ecc01e38d2e"></script>
-  <script src="assets/js/publication-demos.js?v=b900c630664e"></script>
+  <script src="assets/js/publication-demos.js?v=eb758b5443a9"></script>
 
 </body>
 
