@@ -70,27 +70,39 @@
     ["#.", ".#"],
   ];
 
-  // Fig. 5a–b: Logit Lens top-1 readouts for the Helen example, layers 12–16.
-  // The dark cells indicate a matching token, not a probability.
+  // Figs. 3–4: schematic state transition, with a separate linear buffer below.
+  // Position marks the site of the jump. Heights are not numerical displacements.
   function finalLayerJumps(scene, t) {
-    const { ctx, view } = scene;
-    const layers = scene.layers ??= [...view.querySelectorAll(".lens-layer")];
-    const shift = Math.round(37 * (ease(t, .52, .60) + ease(t, .76, .84)));
-    view.style.setProperty("--shift", -shift + "px");
+    const { ctx } = scene;
+    const x = 5 + 149 * ease(t, 0, 1);
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.beginPath();
-    ctx.rect(49, 0, 111, 72);
-    ctx.clip();
-    layers.forEach((layer, i) => {
-      const visible = i === 0 ? 1 : ease(t, [.0, .12, .28, .53, .77][i], [0, .18, .34, .60, .84][i]);
-      layer.style.opacity = visible;
-      for (let row = 0; row < 2; row++) {
-        const match = layer.children[row + 1].tagName === "STRONG";
-        ctx.globalAlpha = visible * (match ? 1 : .09);
-        ctx.fillRect(50 + i * 37 - shift, 23 + row * 22, 35, 20);
+    ctx.strokeStyle = ctx.fillStyle;
+    for (const buffered of [false, true]) {
+      const y = buffered ? 64 : 27;
+      const jump = buffered ? 130 : 104;
+      // Align the two stacks so the final Transformer block is easy to compare.
+      for (let layer = 0; layer < 6; layer++) {
+        const left = 9 + layer * 18;
+        ctx.globalAlpha = x >= left ? .14 : .07;
+        ctx.fillRect(left, y - 23, 10, 28);
       }
-    });
+      if (buffered) {
+        ctx.globalAlpha = .6;
+        ctx.strokeRect(124.5, y - 22.5, 11, 27);
+      }
+      const state = px => y - 2 * Math.sin(px * .095) - 17 * ease(px, jump - 7, jump + 7);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let px = 5; px <= x; px++) ctx.lineTo(px, state(px));
+      ctx.lineTo(x, state(x));
+      ctx.globalAlpha = .95;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, state(x), 3.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.lineWidth = 1;
+    }
     ctx.restore();
   }
 
@@ -1205,7 +1217,7 @@
     physicsTraffic, stanceDetection, hiddenTraffic, metadataConditioning,
   };
   const durations = {
-    finalLayerJumps: 5400, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
+    finalLayerJumps: 3750, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
     expansion: 4900, sfmCorrection: 4700, shiftedPosition: 4300, temporalGan: 5600,
     headDimension: 4300, learningRate: 4550, vocabEncounter: 4200, sharedEmbedding: 8000, dqnTamer: 6250,
     lossSpikes: 4300, bottomToTop: 4200, dependencyExamples: 4100,
