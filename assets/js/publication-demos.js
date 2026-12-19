@@ -70,40 +70,58 @@
     ["#.", ".#"],
   ];
 
-  // Figs. 3–4: schematic state transition, with a separate linear buffer below.
-  // Position marks the site of the jump. Heights are not numerical displacements.
+  // Figs. 3–4. Each causal attention matrix is capped by an FFN.
+  // Two passes: first the last FFN, then a separate linear buffer takes the jump.
   function finalLayerJumps(scene, t) {
-    const { ctx } = scene;
-    const x = 5 + 149 * ease(t, 0, 1);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.strokeStyle = ctx.fillStyle;
-    for (const buffered of [false, true]) {
-      const y = buffered ? 64 : 27;
-      const jump = buffered ? 130 : 104;
-      // Align the two stacks so the final Transformer block is easy to compare.
-      for (let layer = 0; layer < 6; layer++) {
-        const left = 9 + layer * 18;
-        ctx.globalAlpha = x >= left ? .14 : .07;
-        ctx.fillRect(left, y - 23, 10, 28);
+    const { ctx, graphics: { stamp } } = scene;
+    const buffered = t >= .5;
+    const phase = buffered ? (t - .5) * 2 : t * 2;
+    const insert = ease(t, .50, .57);
+    const center = i => 8 + 16 * i;
+    const last = buffered ? 4 : 3;
+    const start = buffered ? .65 : .47;
+    const step = Math.min(last - 1, Math.max(0, phase - (buffered ? .12 : 0)) / .14);
+    const from = Math.floor(step);
+    const hop = clamp((step - from - .10) / .8);
+    const leap = clamp((phase - start) / .28);
+    const x = center(from) + 16 * (leap || hop);
+    const pixel = (x, y, w = 1, h = 1) => ctx.fillRect(Math.round(x) / 2, Math.round(y) / 2, w / 2, h / 2);
+    for (let layer = 0; layer < 4; layer++) {
+      const left = center(layer) - 5;
+      const active = Math.abs(x - center(layer)) < 8;
+      for (let q = 0; q < 4; q++) {
+        for (let k = 0; k <= q; k++) {
+          ctx.globalAlpha = (active ? .92 : .46) * (k === q ? 1 : .55);
+          pixel(left + 3 * k, 24 + 3 * q, 2, 2);
+        }
       }
-      if (buffered) {
-        ctx.globalAlpha = .6;
-        ctx.strokeRect(124.5, y - 22.5, 11, 27);
-      }
-      const state = px => y - 2 * Math.sin(px * .095) - 17 * ease(px, jump - 7, jump + 7);
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      for (let px = 5; px <= x; px++) ctx.lineTo(px, state(px));
-      ctx.lineTo(x, state(x));
-      ctx.globalAlpha = .95;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, state(x), 3.5, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.lineWidth = 1;
+      const height = layer === 3 ? Math.round(10 * (1 - insert)) : 0;
+      ctx.globalAlpha = .14;
+      pixel(left, 20 - height, 11, height);
+      ctx.globalAlpha = active || height ? .95 : .57;
+      pixel(left, 20 - height, 11, 2);
     }
-    ctx.restore();
+    if (insert > 0) {
+      const y = 20 - Math.round(10 * insert);
+      ctx.globalAlpha = insert;
+      pixel(66, y, 12, 1);
+      pixel(66, 21, 12, 1);
+      for (const side of [66, 77]) pixel(side, y, 1, 22 - y);
+    }
+    const jumpHeight = u => 10 * u + 22 * u * (1 - u);
+    const feet = 20 - (leap ? jumpHeight(leap) : 12 * hop * (1 - hop));
+    ctx.globalAlpha = .48;
+    for (const u of [.03, .12, .23, .36, .51, .67]) {
+      if (leap < u + .22) break;
+      pixel(center(last - 1) + 16 * u, 18 - jumpHeight(u));
+    }
+    const crouch = (phase > start - .08 && phase < start) || (leap === 1 && phase < start + .33);
+    const flying = (leap > 0 && leap < 1) || (hop > 0 && hop < 1);
+    const sprite = crouch ? ["########", "###.#.##", "########", "##....##"] :
+      flying ? [".######.", ".##.#.#.", "########", ".######.", "..####..", ".#....#."] :
+      [".######.", ".##.#.#.", ".##.#.#.", ".######.", ".######.", "..#..#..", ".##..##."];
+    ctx.globalAlpha = 1;
+    stamp(sprite, (x - 4) / 2, (feet - sprite.length) / 2, .5);
   }
 
   function blocks(scene, t) {
@@ -1217,7 +1235,7 @@
     physicsTraffic, stanceDetection, hiddenTraffic, metadataConditioning,
   };
   const durations = {
-    finalLayerJumps: 3750, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
+    finalLayerJumps: 6600, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
     expansion: 4900, sfmCorrection: 4700, shiftedPosition: 4300, temporalGan: 5600,
     headDimension: 4300, learningRate: 4550, vocabEncounter: 4200, sharedEmbedding: 8000, dqnTamer: 6250,
     lossSpikes: 4300, bottomToTop: 4200, dependencyExamples: 4100,

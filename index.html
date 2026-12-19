@@ -176,8 +176,9 @@
             </p>
             
           </div>
-          <figure class="paper-demo" data-scene="finalLayerJumps">
-      <canvas width="160" height="72" role="img" lang="ja" aria-label="論文の図3・4の模式図。上は最終 Transformer 層で隠れ状態が大きく変化する。下は変化が最終層の先に追加した線形バッファ層（白抜きの枠）へ移る。"></canvas>
+          <figure class="paper-demo" data-scene="finalLayerJumps"
+      title="The jump shifts from the last Transformer FFN to a linear buffer before the LM head.">
+      <canvas width="80" height="36" role="img" lang="ja" aria-label="三角形は因果的な注意行列、横棒はFFN。最終層のFFNで隠れ状態の向きが急変する様子を大きなジャンプで表す。次の周回ではジャンプが右端の線形バッファ層に移る。"></canvas>
     </figure>
         </article>
         
@@ -1551,7 +1552,7 @@
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/sp.js?v=2ecc01e38d2e"></script>
-  <script src="assets/js/publication-demos.js?v=3b895c0d3910"></script>
+  <script src="assets/js/publication-demos.js?v=7449a938aa9a"></script>
 
 </body>
 
