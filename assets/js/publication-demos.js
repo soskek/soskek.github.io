@@ -70,58 +70,138 @@
     ["#.", ".#"],
   ];
 
-  // Figs. 3–4. Each causal attention matrix is capped by an FFN.
-  // Two passes: first the last FFN, then a separate linear buffer takes the jump.
-  function finalLayerJumps(scene, t) {
-    const { ctx, graphics: { stamp } } = scene;
-    const buffered = t >= .5;
-    const phase = buffered ? (t - .5) * 2 : t * 2;
-    const insert = ease(t, .50, .57);
-    const center = i => 8 + 16 * i;
-    const last = buffered ? 4 : 3;
-    const start = buffered ? .65 : .47;
-    const step = Math.min(last - 1, Math.max(0, phase - (buffered ? .12 : 0)) / .14);
-    const from = Math.floor(step);
-    const hop = clamp((step - from - .10) / .8);
-    const leap = clamp((phase - start) / .28);
-    const x = center(from) + 16 * (leap || hop);
-    const pixel = (x, y, w = 1, h = 1) => ctx.fillRect(Math.round(x) / 2, Math.round(y) / 2, w / 2, h / 2);
-    for (let layer = 0; layer < 4; layer++) {
-      const left = center(layer) - 5;
-      const active = Math.abs(x - center(layer)) < 8;
-      for (let q = 0; q < 4; q++) {
-        for (let k = 0; k <= q; k++) {
-          ctx.globalAlpha = (active ? .92 : .46) * (k === q ? 1 : .55);
-          pixel(left + 3 * k, 24 + 3 * q, 2, 2);
-        }
+  // Five-bit rows keep the bubble legible at the demo's native pixel size.
+  const jumpLetters = {
+    A: [14,17,17,31,17,17,17], E: [31,16,16,30,16,16,31],
+    G: [14,17,16,23,17,17,14], J: [7,2,2,2,2,18,12],
+    K: [17,18,20,24,20,18,17], L: [16,16,16,16,16,16,31],
+    N: [17,17,25,21,19,17,17], O: [14,17,17,17,17,17,14],
+    P: [30,17,17,30,16,16,16], R: [30,17,17,30,20,18,17],
+    S: [15,16,16,14,1,1,30], T: [31,4,4,4,4,4,4],
+    U: [17,17,17,17,17,17,14], W: [17,17,17,21,21,21,10],
+  };
+
+  // Three passes: baseline, a separate buffer, then the buffer folded into the head.
+  function finalLayerJumps(scene, fraction) {
+    const { ctx, ink } = scene;
+    const { round } = Math;
+    const t = reduced.matches ? 2.55 : fraction * scene.length / 1000;
+    const pass = t < 3.55 ? 0 : t < 8 ? 1 : 2;
+    const now = t - [0, 3.55, 8][pass];
+    const wait = [.40, .89, 2.05][pass];
+    const start = 16, goal = 121, ground = 61;
+    const insert = ease(t, 3.57, 4.16);
+    const slide = ease(t, 8.20, 8.76);
+    const merge = ease(t, 9.27, 9.47);
+    const gap = (goal - start) / (4 + insert * (1 - slide));
+    const px = i => round(start + gap * i);
+    const count = pass === 0 ? 3 : 4;
+    const run = Math.min(count, Math.max(0, (now - wait) / .52));
+    const step = Math.floor(run);
+    const hop = clamp((run - step) / .72);
+    const elapsed = now - (wait + .52 * count + .19);
+    const leap = pass === 2 ? 0 : clamp(elapsed / .68);
+    const alpha = pass === 2 ? ease(now, 1.61, 1.83) :
+      pass === 1 ? ease(now, .54, .74) * (1 - ease(now, 4.27, 4.45)) : 1 - ease(now, 3.37, 3.55);
+
+    function box(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, w, h);
+    }
+    function platforms() {
+      for (let i = 0; i < 4; i++) {
+        box(px(i) - 8, ground, 16, 5, "#bfbfbf");
+        box(px(i) - 8, ground, 16, 2, "#575757");
       }
-      const height = layer === 3 ? Math.round(10 * (1 - insert)) : 0;
-      ctx.globalAlpha = .14;
-      pixel(left, 20 - height, 11, height);
-      ctx.globalAlpha = active || height ? .95 : .57;
-      pixel(left, 20 - height, 11, 2);
+      box(goal - 8, ground, 16, 5, "#777");
+      box(goal - 8, ground, 16, 2, "#303030");
+      if (!insert || merge === 1) return;
+
+      // Leave a matching socket in the fixed goal while the buffer is out.
+      const rise = ease(t, 3.56, 3.67);
+      const depart = ease(t, 3.72, 4.03);
+      const x = goal - round(21 * depart * (1 - slide));
+      const height = 5 * rise + 4 * ease(t, 3.67, 3.77) - 9 * ease(t, 3.96, 4.16)
+        + 9 * ease(t, 8.03, 8.28) + 5 * Math.sin(Math.PI * slide) - 4 * ease(t, 8.88, 9.08) - 5 * merge;
+      const y = ground - round(height);
+      const exposed = Math.min(rise, 1 - merge);
+      const depth = round(3 * exposed);
+      const thickness = round(5 * exposed);
+      box(goal - 3, ground, 6, depth, "#fff");
+      box(x - 3, y + thickness, 6, depth, "#454545");
+      box(x - 8, y, 16, thickness, "#454545");
+      if (thickness > 2) box(x - 6, y + 1, 12, thickness - 2, "#fff");
     }
-    if (insert > 0) {
-      const y = 20 - Math.round(10 * insert);
-      ctx.globalAlpha = insert;
-      pixel(66, y, 12, 1);
-      pixel(66, 21, 12, 1);
-      for (const side of [66, 77]) pixel(side, y, 1, 22 - y);
+    function spectator() {
+      const shock = pass < 2 && elapsed > .25 && elapsed < 1.07;
+      const bounce = clamp((elapsed - .25) / .4);
+      const satisfied = pass === 2 && now > wait + 2 && now < wait + 2.58;
+      const nod = satisfied ? round(2 * ease(now - wait, 2, 2.17) * (1 - ease(now - wait, 2.25, 2.50))) : 0;
+      const recoil = shock ? round(3 * ease(bounce, 0, .5) * (1 - ease(elapsed, .77, 1.07))) : 0;
+      const feet = ground - (shock ? round(24 * bounce * (1 - bounce)) : 0);
+      const x = 146 + recoil - nod, y = feet + nod;
+      const body = "#505050";
+      box(x - 5, feet - 3, 3, 3, body);
+      box(x + 2, feet - 3, 3, 3, body);
+      box(x - 6, y - 15, 12, 13 - nod, body);
+      box(x - 8, y - 13, 16, 9 - nod, body);
+      for (const eye of [x - 5, x + 1]) {
+        if (satisfied) box(eye, y - 9, 3, 1, "#fff");
+        else if (shock) box(eye, y - 13, 3, 4, "#fff");
+        else box(eye, y - 11, 2, 3, "#fff");
+      }
+      if (shock) box(x - 2, y - 7, 3, 3, "#fff");
     }
-    const jumpHeight = u => 10 * u + 22 * u * (1 - u);
-    const feet = 20 - (leap ? jumpHeight(leap) : 12 * hop * (1 - hop));
-    ctx.globalAlpha = .48;
-    for (const u of [.03, .12, .23, .36, .51, .67]) {
-      if (leap < u + .22) break;
-      pixel(center(last - 1) + 16 * u, 18 - jumpHeight(u));
+    function runner() {
+      const squat = pass !== 2 && ((elapsed >= -.15 && elapsed < 0) || (leap === 1 && elapsed < .78));
+      const x = px(step + hop + leap);
+      const y = round(ground - 20 * hop * (1 - hop) - 108 * leap * (1 - leap));
+      const flying = (hop > 0 && hop < 1) || (leap > 0 && leap < 1);
+      const sprite = squat ? ["##.#", "####", "#..#"] : [".##.", "##.#", "####", flying ? "#..#" : ".##."];
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = alpha;
+      sprite.forEach((row, r) => {
+        for (let k = 0; k < 4; k++) {
+          if (row[k] === "#") ctx.fillRect(x - 6 + k * 3, y - (sprite.length - r) * 3, 3, 3);
+        }
+      });
+
+      const level = step + (hop > .70 ? 1 : 0);
+      const word = leap >= .45 ? "STOP" : ["STEP", "WALK", "JOG", "RUN", "RUN"][level];
+      const width = word.length * 6 + 7;
+      const left = Math.max(1, Math.min(159 - width, round(x - width / 2)));
+      const bottom = y - 17;
+      function balloon(pad, color) {
+        const h = 13 - 2 * pad, l = left + pad, b = bottom - pad, w = width - 2 * pad;
+        box(l + 3, b - h, w - 6, h, color);
+        box(l + 1, b - h + 1, w - 2, h - 2, color);
+        box(l, b - h + 3, w, h - 6, color);
+        box(x - 3 + pad, b, 6 - pad * 2, 2, color);
+        if (!pad) box(x - 1, b + 2, 2, 1, color);
+      }
+      const opacity = leap >= .45 ? .90 : .34 + .48 * clamp(run / 3);
+      ctx.globalAlpha = alpha * (.65 + .35 * opacity);
+      balloon(0, "#ddd");
+      ctx.globalAlpha = 1;
+      balloon(1, "#fff");
+      ctx.globalAlpha = alpha * opacity;
+      let cursor = left + 4;
+      for (const ch of word) {
+        jumpLetters[ch].forEach((row, r) => {
+          for (let k = 0; k < 5; k++) {
+            if (row & (16 >> k)) box(cursor + k, bottom - 10 + r, 1, 1, ink);
+          }
+        });
+        cursor += 6;
+      }
     }
-    const crouch = (phase > start - .08 && phase < start) || (leap === 1 && phase < start + .33);
-    const flying = (leap > 0 && leap < 1) || (hop > 0 && hop < 1);
-    const sprite = crouch ? ["########", "###.#.##", "########", "##....##"] :
-      flying ? [".######.", ".##.#.#.", "########", ".######.", "..####..", ".#....#."] :
-      [".######.", ".##.#.#.", ".##.#.#.", ".######.", ".######.", "..#..#..", ".##..##."];
-    ctx.globalAlpha = 1;
-    stamp(sprite, (x - 4) / 2, (feet - sprite.length) / 2, .5);
+
+    ctx.save();
+    ctx.scale(.25, .25); // 160 × 72 pixels within the shared 40 × 18 grid.
+    platforms();
+    spectator();
+    if (alpha) runner();
+    ctx.restore();
   }
 
   function blocks(scene, t) {
@@ -1235,7 +1315,7 @@
     physicsTraffic, stanceDetection, hiddenTraffic, metadataConditioning,
   };
   const durations = {
-    finalLayerJumps: 6600, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
+    finalLayerJumps: 13200, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
     expansion: 4900, sfmCorrection: 4700, shiftedPosition: 4300, temporalGan: 5600,
     headDimension: 4300, learningRate: 4550, vocabEncounter: 4200, sharedEmbedding: 8000, dqnTamer: 6250,
     lossSpikes: 4300, bottomToTop: 4200, dependencyExamples: 4100,

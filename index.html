@@ -177,8 +177,8 @@
             
           </div>
           <figure class="paper-demo" data-scene="finalLayerJumps"
-      title="The jump shifts from the last Transformer FFN to a linear buffer before the LM head.">
-      <canvas width="80" height="36" role="img" lang="ja" aria-label="三角形は因果的な注意行列、横棒はFFN。最終層のFFNで隠れ状態の向きが急変する様子を大きなジャンプで表す。次の周回ではジャンプが右端の線形バッファ層に移る。"></canvas>
+      title="The final-layer jump moves to a linear buffer, which can be folded into the LM head.">
+      <canvas width="160" height="72" role="img" lang="ja" aria-label="最終層で隠れ状態の向きが急変する様子を、大ジャンプと RUN から STOP への変化で表す。白抜きの線形バッファを加えるとジャンプが一段先に移る。バッファを出力層に統合した後は、RUN のままゴールして見守るキャラがうなずく。"></canvas>
     </figure>
         </article>
         
@@ -1552,7 +1552,7 @@
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/sp.js?v=2ecc01e38d2e"></script>
-  <script src="assets/js/publication-demos.js?v=7449a938aa9a"></script>
+  <script src="assets/js/publication-demos.js?v=66f83587b342"></script>
 
 </body>
 
