@@ -1,108 +1,64 @@
-
 (() => {
   const root = document.getElementById("publications");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const theme = matchMedia("(prefers-color-scheme: dark)");
   const framePeriod = 64;
   const initialRest = 360;
-  const finalRest = 1900;
+  const finalRest = 1100;
   const startSpacing = 6 * framePeriod;
-  const clamp = t => Math.max(0, Math.min(1, t));
+  const clamp = (t) => Math.max(0, Math.min(1, t));
   const mix = (a, b, t) => a + (b - a) * t;
   function ease(t, start, end) {
     const n = clamp((t - start) / (end - start));
     return n * n * (3 - 2 * n);
   }
 
-  function painter(ctx) {
-    function rect(x, y, w = 1, h = 1) {
-      ctx.fillRect(Math.round(x), Math.round(y), w, h);
-    }
-    function stamp(rows, x, y, cell = 1) {
-      const left = Math.round(x / cell) * cell;
-      const top = Math.round(y / cell) * cell;
-      for (const [j, row] of rows.entries()) {
-        for (let i = 0; i < row.length; i += 1) {
-          if (row[i] === "#") ctx.fillRect(left + i * cell, top + j * cell, cell, cell);
-        }
-      }
-    }
-    function line(x0, y0, x1, y1, dotted = false, thickness = 1) {
-      const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
-      for (let i = 0; i <= steps; i += dotted ? 2 : 1) {
-        rect(mix(x0, x1, i / steps), mix(y0, y1, i / steps), thickness, thickness);
-      }
-    }
-    function stroke(points) {
-      const [start, ...rest] = points;
-      ctx.beginPath();
-      ctx.moveTo(...start);
-      for (const point of rest) ctx.lineTo(...point);
-      ctx.lineWidth = .5;
-      ctx.strokeStyle = ctx.fillStyle;
-      ctx.stroke();
-    }
-    function border(x, y, w, h) {
-      const left = Math.round(x);
-      const top = Math.round(y);
-      const thickness = .5;
-      const sides = h - 2 * thickness;
-      ctx.fillRect(left, top, w, thickness);
-      ctx.fillRect(left, top + h - thickness, w, thickness);
-      ctx.fillRect(left, top + thickness, thickness, sides);
-      ctx.fillRect(left + w - thickness, top + thickness, thickness, sides);
-    }
-    return { rect, stamp, line, stroke, border };
-  }
-
-  const tokenSpacing = 5;
-
-  function tokenDot(scene, x, y, tone) {
-    scene.ctx.globalAlpha = tone;
-    scene.graphics.rect(x, y, 2, 2);
-  }
-
-  const tokenGroups = [0, 1, 2, 1, 0, 2, 2, 0, 1, 0, 2, 1];
-  const tokenPositions = [1, 14, 27, 17, 4, 30, 33, 7, 20, 10, 36, 23];
-  const tokenShapes = [
-    ["##", "##"],
-    [".#", "##"],
-    ["#.", ".#"],
-  ];
-
   // Five-bit rows keep the bubble legible at the demo's native pixel size.
   const jumpLetters = {
-    A: [14,17,17,31,17,17,17], E: [31,16,16,30,16,16,31],
-    G: [14,17,16,23,17,17,14], J: [7,2,2,2,2,18,12],
-    K: [17,18,20,24,20,18,17], L: [16,16,16,16,16,16,31],
-    N: [17,17,25,21,19,17,17], O: [14,17,17,17,17,17,14],
-    P: [30,17,17,30,16,16,16], R: [30,17,17,30,20,18,17],
-    S: [15,16,16,14,1,1,30], T: [31,4,4,4,4,4,4],
-    U: [17,17,17,17,17,17,14], W: [17,17,17,21,21,21,10],
+    A: [14, 17, 17, 31, 17, 17, 17],
+    E: [31, 16, 16, 30, 16, 16, 31],
+    G: [14, 17, 16, 23, 17, 17, 14],
+    J: [7, 2, 2, 2, 2, 18, 12],
+    K: [17, 18, 20, 24, 20, 18, 17],
+    L: [16, 16, 16, 16, 16, 16, 31],
+    N: [17, 17, 25, 21, 19, 17, 17],
+    O: [14, 17, 17, 17, 17, 17, 14],
+    P: [30, 17, 17, 30, 16, 16, 16],
+    R: [30, 17, 17, 30, 20, 18, 17],
+    S: [15, 16, 16, 14, 1, 1, 30],
+    T: [31, 4, 4, 4, 4, 4, 4],
+    U: [17, 17, 17, 17, 17, 17, 14],
+    W: [17, 17, 17, 21, 21, 21, 10],
   };
 
   // Three passes: baseline, a separate buffer, then the buffer folded into the head.
   function finalLayerJumps(scene, fraction) {
     const { ctx, ink } = scene;
     const { round } = Math;
-    const t = reduced.matches ? 2.55 : fraction * scene.length / 1000;
+    const t = reduced.matches ? 2.55 : (fraction * scene.length) / 1000;
     const pass = t < 3.55 ? 0 : t < 8 ? 1 : 2;
     const now = t - [0, 3.55, 8][pass];
-    const wait = [.40, .89, 2.05][pass];
-    const start = 16, goal = 121, ground = 61;
+    const wait = [0.4, 0.89, 2.05][pass];
+    const start = 16,
+      goal = 121,
+      ground = 61;
     const insert = ease(t, 3.57, 4.16);
-    const slide = ease(t, 8.20, 8.76);
+    const slide = ease(t, 8.2, 8.76);
     const merge = ease(t, 9.27, 9.47);
     const gap = (goal - start) / (4 + insert * (1 - slide));
-    const px = i => round(start + gap * i);
+    const px = (i) => round(start + gap * i);
     const count = pass === 0 ? 3 : 4;
-    const run = Math.min(count, Math.max(0, (now - wait) / .52));
+    const run = Math.min(count, Math.max(0, (now - wait) / 0.52));
     const step = Math.floor(run);
-    const hop = clamp((run - step) / .72);
-    const elapsed = now - (wait + .52 * count + .19);
-    const leap = pass === 2 ? 0 : clamp(elapsed / .68);
-    const alpha = pass === 2 ? ease(now, 1.61, 1.83) :
-      pass === 1 ? ease(now, .54, .74) * (1 - ease(now, 4.27, 4.45)) : 1 - ease(now, 3.37, 3.55);
+    const hop = clamp((run - step) / 0.72);
+    const elapsed = now - (wait + 0.52 * count + 0.19);
+    const leap = pass === 2 ? 0 : clamp(elapsed / 0.68);
+    const alpha =
+      pass === 2
+        ? ease(now, 1.61, 1.83)
+        : pass === 1
+          ? ease(now, 0.54, 0.74) * (1 - ease(now, 4.27, 4.45))
+          : 1 - ease(now, 3.37, 3.55);
 
     function box(x, y, w, h, color) {
       ctx.fillStyle = color;
@@ -121,8 +77,14 @@
       const rise = ease(t, 3.56, 3.67);
       const depart = ease(t, 3.72, 4.03);
       const x = goal - round(21 * depart * (1 - slide));
-      const height = 5 * rise + 4 * ease(t, 3.67, 3.77) - 9 * ease(t, 3.96, 4.16)
-        + 9 * ease(t, 8.03, 8.28) + 5 * Math.sin(Math.PI * slide) - 4 * ease(t, 8.88, 9.08) - 5 * merge;
+      const height =
+        5 * rise +
+        4 * ease(t, 3.67, 3.77) -
+        9 * ease(t, 3.96, 4.16) +
+        9 * ease(t, 8.03, 8.28) +
+        5 * Math.sin(Math.PI * slide) -
+        4 * ease(t, 8.88, 9.08) -
+        5 * merge;
       const y = ground - round(height);
       const exposed = Math.min(rise, 1 - merge);
       const depth = round(3 * exposed);
@@ -133,13 +95,14 @@
       if (thickness > 2) box(x - 6, y + 1, 12, thickness - 2, "#fff");
     }
     function spectator() {
-      const shock = pass < 2 && elapsed > .25 && elapsed < 1.07;
-      const bounce = clamp((elapsed - .25) / .4);
+      const shock = pass < 2 && elapsed > 0.25 && elapsed < 1.07;
+      const bounce = clamp((elapsed - 0.25) / 0.4);
       const satisfied = pass === 2 && now > wait + 2 && now < wait + 2.58;
-      const nod = satisfied ? round(2 * ease(now - wait, 2, 2.17) * (1 - ease(now - wait, 2.25, 2.50))) : 0;
-      const recoil = shock ? round(3 * ease(bounce, 0, .5) * (1 - ease(elapsed, .77, 1.07))) : 0;
+      const nod = satisfied ? round(2 * ease(now - wait, 2, 2.17) * (1 - ease(now - wait, 2.25, 2.5))) : 0;
+      const recoil = shock ? round(3 * ease(bounce, 0, 0.5) * (1 - ease(elapsed, 0.77, 1.07))) : 0;
       const feet = ground - (shock ? round(24 * bounce * (1 - bounce)) : 0);
-      const x = 146 + recoil - nod, y = feet + nod;
+      const x = 146 + recoil - nod,
+        y = feet + nod;
       const body = "#505050";
       box(x - 5, feet - 3, 3, 3, body);
       box(x + 2, feet - 3, 3, 3, body);
@@ -153,7 +116,7 @@
       if (shock) box(x - 2, y - 7, 3, 3, "#fff");
     }
     function runner() {
-      const squat = pass !== 2 && ((elapsed >= -.15 && elapsed < 0) || (leap === 1 && elapsed < .78));
+      const squat = pass !== 2 && ((elapsed >= -0.15 && elapsed < 0) || (leap === 1 && elapsed < 0.78));
       const x = px(step + hop + leap);
       const y = round(ground - 20 * hop * (1 - hop) - 108 * leap * (1 - leap));
       const flying = (hop > 0 && hop < 1) || (leap > 0 && leap < 1);
@@ -166,21 +129,24 @@
         }
       });
 
-      const level = step + (hop > .70 ? 1 : 0);
-      const word = leap >= .45 ? "STOP" : ["STEP", "WALK", "JOG", "RUN", "RUN"][level];
+      const level = step + (hop > 0.7 ? 1 : 0);
+      const word = leap >= 0.45 ? "STOP" : ["STEP", "WALK", "JOG", "RUN", "RUN"][level];
       const width = word.length * 6 + 7;
       const left = Math.max(1, Math.min(159 - width, round(x - width / 2)));
       const bottom = y - 17;
       function balloon(pad, color) {
-        const h = 13 - 2 * pad, l = left + pad, b = bottom - pad, w = width - 2 * pad;
+        const h = 13 - 2 * pad,
+          l = left + pad,
+          b = bottom - pad,
+          w = width - 2 * pad;
         box(l + 3, b - h, w - 6, h, color);
         box(l + 1, b - h + 1, w - 2, h - 2, color);
         box(l, b - h + 3, w, h - 6, color);
         box(x - 3 + pad, b, 6 - pad * 2, 2, color);
         if (!pad) box(x - 1, b + 2, 2, 1, color);
       }
-      const opacity = leap >= .45 ? .90 : .34 + .48 * clamp(run / 3);
-      ctx.globalAlpha = alpha * (.65 + .35 * opacity);
+      const opacity = leap >= 0.45 ? 0.9 : 0.34 + 0.48 * clamp(run / 3);
+      ctx.globalAlpha = alpha * (0.65 + 0.35 * opacity);
       balloon(0, "#ddd");
       ctx.globalAlpha = 1;
       balloon(1, "#fff");
@@ -197,1165 +163,1480 @@
     }
 
     ctx.save();
-    ctx.scale(.25, .25); // 160 × 72 pixels within the shared 40 × 18 grid.
     platforms();
     spectator();
     if (alpha) runner();
     ctx.restore();
   }
 
-  function blocks(scene, t) {
-    const { ctx, graphics: { rect, line, stamp } } = scene;
-    const grouped = ease(t, .14, .49);
-    const selected = ease(t, .62, .87);
-    if (grouped === 1) {
-      for (let group = 0; group < 3; group += 1) {
-        const x = 13 * group;
-        ctx.globalAlpha = group === 1 ? mix(.09, .17, selected) : mix(.09, .05, selected);
-        rect(x, 2, 12, 7);
-        ctx.globalAlpha = group === 1 ? mix(.26, .68, selected) : mix(.26, .16, selected);
-        rect(x, 8, 12, .5);
-      }
-    }
-    if (t >= .55) {
-      ctx.globalAlpha = 1;
-      stamp([".#.", "#.#", ".#."], 18, 14);
-      ctx.globalAlpha = .60;
-      for (const x of [15, 18, 21, 24]) {
-        const endX = mix(19, x, selected);
-        const endY = mix(13, 8, selected);
-        if (selected > 0) line(19, 13, endX, endY, false, .5);
-      }
-    }
-    for (const [index, group] of tokenGroups.entries()) {
-      const x = mix(2 + 3 * index, tokenPositions[index], grouped);
-      const y = 4 + (group - 1) * 3 * Math.sin(grouped * Math.PI);
-      ctx.globalAlpha = group === 1 ? 1 : mix(.72, .24, selected);
-      stamp(tokenShapes[group], x, y);
-    }
-    ctx.globalAlpha = 1;
+  // All coordinates are in CSS pixels. Two-pixel strokes for silhouettes, one for structure.
+  const W = "#fff",
+    K = "#242424",
+    G = "#777",
+    M = "#aaa",
+    P = "#d5d5d5",
+    B = "#efefef",
+    R = Math.round;
+  const c01 = (x) => Math.min(1, Math.max(0, x)),
+    lerp = (a, b, t) => a + (b - a) * t;
+  function e(x, a, b) {
+    const t = c01((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
   }
-
-  // Render the two teacher views and the 3D target with the same synthetic geometry.
-  const chairParts = [
-    { bounds: [-1.65, 1.65, 1.42, 1.78, -1.22, 1.30], kind: "seat" },
-    { bounds: [-1.50, 1.50, 2.17, 3.67, -1.26, -.93], kind: "back" },
-  ];
-  for (const x of [-1.33, 1.33]) {
-    for (const z of [-.99, 1.03]) {
-      chairParts.push({ bounds: [x - .19, x + .19, 0, z < 0 ? 2.26 : 1.42, z - .18, z + .18] });
-    }
-  }
-
-  function chairView(center, ground, scale, yaw) {
-    const sin = Math.sin(yaw);
-    const cos = Math.cos(yaw);
-    const pitch = .39;
-    const depth = ([x, y, z]) => x * sin + z * cos + y * pitch;
-    const project = ([x, y, z]) => [
-      center + scale * (x * cos - z * sin),
-      ground + scale * (pitch * (x * sin + z * cos) - y),
-    ];
-    return { sin, depth, project };
-  }
-
-  function chair(scene, { sin, depth, project }, opacity = 1) {
-    const { ctx, graphics: { line } } = scene;
-    const faces = [];
-    function face(vertices, tone) {
-      faces.push({ vertices, tone, depth: vertices.reduce((sum, point) => sum + depth(point), 0) / 4 });
-    }
-    for (const { bounds: [x0, x1, y0, y1, z0, z1], kind } of chairParts) {
-      const x = sin < 0 ? x0 : x1;
-      face([[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], .58);
-      face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], kind === "seat" ? .30 : .70);
-      face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], kind === "back" ? .08 : .70);
-    }
-    for (const { vertices, tone } of faces.sort((a, b) => a.depth - b.depth)) {
-      const points = vertices.map(project);
+  const gray = (a) => {
+    let x = R(255 - 219 * a);
+    return "rgb(" + [x, x, x] + ")";
+  };
+  const art = {};
+  function pen(ctx, t) {
+    const box = (x, y, w, h, c = K) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(R(x), R(y), R(w), R(h));
+    };
+    const outline = (x, y, w, h, c = P, bg = W, r = 0) => {
       ctx.beginPath();
-      for (const [index, [x, y]] of points.entries()) {
-        if (index === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.fillStyle = scene.paper;
-      ctx.globalAlpha = opacity;
+      ctx.roundRect(R(x) + 0.5, R(y) + 0.5, w - 1, h - 1, r);
+      ctx.fillStyle = bg;
       ctx.fill();
-      ctx.fillStyle = scene.ink;
-      ctx.globalAlpha = opacity * tone;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    };
+    const line = (x, y, u, v, c = K, z = 1, d = []) => {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = z;
+      ctx.setLineDash(d);
+      ctx.beginPath();
+      const off = z % 2 ? 0.5 : 0;
+      ctx.moveTo(R(x) + off, R(y) + off);
+      ctx.lineTo(R(u) + off, R(v) + off);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    const circle = (x, y, r, c = K) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(R(x), R(y), r, 0, 2 * Math.PI);
       ctx.fill();
-      ctx.globalAlpha = opacity * .72;
-      for (const [index, point] of points.entries()) {
-        line(...point, ...points[(index + 1) % points.length]);
-      }
+    };
+    const txt = (s, x, y, c = K, w = 500, size = 10, align = "center", font = "system-ui, sans-serif") => {
+      ctx.fillStyle = c;
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.font = w + " " + size + "px " + font;
+      ctx.fillText(s, R(x), R(y));
+    };
+    const stamp = (shape, x, y, z = 2, c = K) =>
+      shape.split("/").forEach((r, j) =>
+        [...r].forEach((ch, i) => {
+          if (ch != ".") {
+            ctx.fillStyle = ch == "w" ? W : ch == "g" ? G : ch == "s" ? M : c;
+            ctx.fillRect(R(x) + i * z, R(y) + j * z, z, z);
+          }
+        }),
+      );
+    const fade = (a, fn) => {
+      ctx.save();
+      ctx.globalAlpha *= c01(a);
+      fn();
+      ctx.restore();
+    };
+    const tag = (s, x, y, w, c = K, b = B) => {
+      outline(x, y, w, 15, b, b, 3);
+      txt(s, x + w / 2, y + 7, c, 620, 10);
+    };
+    const stem = (x, y, u, v, q, col = G) => {
+      if (q > 0) line(x, y, lerp(x, u, q), lerp(y, v, q), col, 1, [2, 2]);
+    };
+    const p = (a, b) => e(t, a, b);
+    const axis = (x, y, w, h) => {
+      box(x, y, w, 1, P);
+      box(x, y - h, 1, h, P);
+    };
+    return { ctx, t, p, box, outline, line, circle, txt, stamp, fade, tag, stem, axis };
+  }
+  function car(d, x, y, c = K, park = false) {
+    const { box, txt } = d;
+    x -= 13;
+    y -= 6;
+    box(x + 2, y, 22, 12, c);
+    box(x, y + 2, 26, 8, c);
+    box(x + 5, y + 2, 13, 8, W);
+    box(x + 7, y + 2, 7, 8, c);
+    box(x + 22, y + 2, 2, 2, W);
+    box(x + 22, y + 8, 2, 2, W);
+    if (park) {
+      box(x + 3, y, 18, 12, c);
+      txt("P", x + 12, y + 6, W, 750, 9);
     }
-    ctx.globalAlpha = 1;
+  }
+  function road(d) {
+    const { box, line } = d;
+    box(0, 6, 160, 60, "#f5f5f5");
+    box(0, 6, 160, 2, M);
+    box(0, 64, 160, 2, M);
+    line(0, 36, 159, 36, "#ccc", 2, [8, 6]);
   }
 
-  function feature(view) {
-    return view.project([0, 3.02, -.92]);
-  }
+  art.physicsTraffic = (d) => {
+    const { t, p, line, box, fade, txt, ctx, circle } = d;
+    road(d);
+    const approach = p(0.03, 0.37),
+      prediction = p(0.46, 0.89);
+    const x = 16 + 25 * approach,
+      u = 48 + 19 * approach;
+    car(d, 141, 21, G, true);
+    car(d, x, 50);
+    car(d, u, 21, "#555");
+    if (!prediction) return;
+    const end = 109;
+    for (let k = 0; k < 2; k++) {
+      const coord = (z) => [lerp(k ? u : x, end, z), k ? lerp(21, 50, e(z, 0.07, 0.94)) : 50];
+      for (let j = 3; j <= prediction * 17; j += 2) {
+        const [a, b] = coord(j / 17);
+        box(a - 1, b - 1, 2, 2, G);
+      }
+      const [a, b] = coord(prediction);
+      fade(0.29, () => {
+        ctx.save();
+        ctx.translate(a, b);
+        ctx.rotate(k ? 0.6 * Math.sin(prediction * Math.PI) : 0);
+        car(d, 0, 0);
+        ctx.restore();
+      });
+    }
+    fade(p(0.8, 0.92), () => {
+      circle(109, 50, 8, W);
+      txt("!", 109, 50, K, 800, 14);
+    });
+  };
 
-  function field(scene, t) {
-    const { ctx, graphics: { border, line, rect } } = scene;
-    const transfer = ease(t, .31, .46);
-    const orbit = ease(t, .65, 1);
-    const photos = [
-      { view: chairView(mix(7, 4.4, transfer), mix(13.3, 9, transfer), mix(2.0, 1.25, transfer), -.48),
-        frame: [0, mix(1, 0, transfer), Math.round(mix(15, 10, transfer)), Math.round(mix(16, 11, transfer))] },
-      { view: chairView(mix(32, 34.1, transfer), mix(13.3, 16, transfer), mix(2.0, 1.25, transfer), .85),
-        frame: [Math.round(mix(25, 29, transfer)), mix(1, 7, transfer), Math.round(mix(15, 11, transfer)), Math.round(mix(16, 11, transfer))] },
+  art.logicTraffic = (d) => {
+    const { t, p, box, circle, line, fade, txt, stamp } = d;
+    box(0, 39, 160, 25, "#f4f4f4");
+    box(0, 62, 160, 2, M);
+    for (let j = 0; j < 7; j++) box(j * 25, 66, 13, 2, P);
+    const x = 3 + 22 * p(0.02, 0.62);
+    glyph(d, "car", x + 16, 51, 34);
+    for (let j = 0; j < 3; j++) {
+      box(82, 9 + j * 9, 75, 8, "#d8d8d8");
+      box(101 + 32 * (j % 2), 9 + j * 9, 2, 8, W);
+    }
+    box(81, 6, 77, 3, M);
+    const q = p(0, 0.56),
+      bx = lerp(103, 70, q),
+      by = lerp(30, 56, q) - Math.abs(Math.sin(q * 3.14 * 2)) * 7 * (1 - q);
+    if (q > 0.2) {
+      circle(bx, by, 6, K);
+      circle(bx, by, 4.8, W);
+      circle(bx, by, 1.9, K);
+      for (let j = 0; j < 5; j++)
+        circle(bx + 4.3 * Math.cos(j * 1.257 + 6 * q), by + 4.3 * Math.sin(j * 1.257 + 6 * q), 1.3, K);
+    }
+    const k = p(0.42, 0.93);
+    fade(0.63 * p(0.3, 0.52), () => {
+      const cx = 111 - k * 20,
+        cy = 22 + 19 * k;
+      line(106, 34, 82, 54, G, 1, [2, 3]);
+      circle(cx, cy - 10, 4);
+      line(cx, cy - 3, cx + 2, cy + 3, K, 6);
+      line(cx, cy - 4, cx - 4, cy, K, 2);
+      line(cx - 4, cy, cx - 8, cy - 3, K, 2);
+      line(cx, cy - 4, cx + 6, cy - 4, K, 2);
+      line(cx + 6, cy - 4, cx + 8, cy, K, 2);
+      line(cx + 2, cy + 3, cx - 4, cy + 5, K, 3);
+      line(cx - 4, cy + 5, cx - 6, cy + 11, K, 3);
+      line(cx + 1, cy + 3, cx + 5, cy + 9, K, 3);
+      line(cx + 5, cy + 9, cx + 9, cy + 6, K, 3);
+    });
+    fade(p(0.64, 0.81), () => txt("?", 116, 24, K, 750, 14));
+  };
+
+  art.dqnTamer = (d) => {
+    const { t, box, stamp, line, txt, outline } = d;
+    const path = [
+      [16, 49],
+      [16, 21],
+      [16, 49],
+      [50, 49],
+      [50, 19],
+      [86, 19],
+      [86, 46],
+      [86, 19],
+      [103, 19],
     ];
-    const fade = 1 - ease(t, .76, .89);
-    const marked = ease(t, .10, .23);
-    const reveal = ease(t, .35, .50);
-    const target = chairView(20, 14.6, mix(2.8, 3.12, orbit), mix(-.68, .82, orbit));
-    const focus = feature(target);
+    const z = t * (path.length - 1),
+      i = Math.min(path.length - 2, Math.floor(z)),
+      f = e(z - i, 0, 1);
+    const [x, y] = path[i].map((n, k) => lerp(n, path[i + 1][k], f));
+    outline(2, 4, 114, 63, M, W, 3);
+    box(31, 5, 3, 33, M);
+    box(67, 32, 3, 34, M);
+    box(98, 33, 17, 3, M);
+    box(105, 8, 1, 12);
+    stamp("##../##../..##/..##", 106, 8, 2);
+    glyph(d, "car", x, y, 19);
+    const bad = (z > 0.72 && z < 1.85) || (z > 5.64 && z < 6.85);
+    const good = z > 2.35 && !bad;
+    const cy = 36 + R(bad ? 2 : good ? -2 : 0);
+    stamp(
+      "....######..../..##########./.###gg#######/.###.......##/###.........#/##..........#/##..........#/##..........#/##..........#/.#..........#/.#..........#/..#........#./...##....##../.....####....",
+      124,
+      cy - 15,
+      2,
+    );
+    box(131, cy - 1, 2, 3);
+    box(141, cy - 1, 2, 3);
+    box(135, cy + (bad ? 5 : good ? 7 : 6), 4, 2);
+    if (bad || good) {
+      box(133, cy + (bad ? 7 : 5), 2, 2);
+      box(139, cy + (bad ? 7 : 5), 2, 2);
+    }
+  };
+  function vector(d, x, y, v, t = 1) {
+    const { box } = d;
+    v.forEach((a, i) => {
+      box(x + 7 * i, y - 12, 5, 12, B);
+      box(x + 7 * i, y - R(3 * a * t), 5, R(3 * a * t), K);
+    });
+  }
 
-    if (reveal > 0) chair(scene, target, reveal);
-    if (fade > 0) {
-      for (const { view, frame } of photos) {
-        chair(scene, view, fade);
-        ctx.globalAlpha = fade * .28;
-        border(...frame);
-        const [x, y] = feature(view);
-        ctx.globalAlpha = fade * marked;
-        rect(x, y, 2, 1);
-        if (t >= .47) {
-          const path = ease(t, .47, .66);
-          ctx.globalAlpha = fade * .52;
-          line(x, y, mix(x, focus[0], path), mix(y, focus[1], path), true, .5);
-          ctx.globalAlpha = fade;
-          if (path < 1) rect(mix(x, focus[0], path), mix(y, focus[1], path), 2, 1);
+  art.spanRepresentations = ({ t, p, tag, txt, box, fade, line }) => {
+    [
+      ["Haruki Murakami", "PER"],
+      ["Hawaii", "LOC"],
+      ["Franz Kafka", "PER"],
+    ].forEach(([w, l], i) => {
+      const q = p(0.23, 0.56),
+        y = 4 + 23 * i;
+      fade(i === 1 ? 1 - 0.68 * q : 1, () => {
+        if (i !== 1) box(3, y, 99 * (i === 2 ? p(0.06, 0.28) : q), 17, B);
+        txt(w, 7, y + 8, K, 550, 11, "left");
+        const known = i !== 2 || t > 0.76;
+        tag(known ? l : "?", 121, y + 1, 34, known && i !== 1 ? W : K, known && i !== 1 ? K : B);
+      });
+    });
+    fade(p(0.42, 0.62), () => {
+      line(107, 12, 112, 12, G);
+      line(112, 12, 112, 58, G);
+      line(107, 58, 112, 58, G);
+    });
+  };
+
+  art.dependencyParsing = ({ t, p, txt, line, box, fade }) => {
+    function arc(x, y, w, q, c) {
+      if (!q) return;
+      const end = x + w;
+      line(x, y, x, y - 8, c);
+      line(x, y - 8, x + w * q, y - 8, c);
+      if (q === 1) {
+        line(end, y - 8, end, y, c);
+        box(end - 2, y - 2, 5, 1, c);
+        box(end - 1, y - 1, 3, 1, c);
+      }
+    }
+    for (let i = 0; i < 2; i++) {
+      const y = 21 + i * 36;
+      txt(i ? "birds" : "dogs", 29, y, K, 550, 11);
+      txt(i ? "eat" : "chase", 80, y, K, 550, 11);
+      txt(i ? "seeds" : "cats", 132, y, K, 550, 11);
+      arc(80, y - 8, -51, i ? p(0.38, 0.59) : 1, M);
+      arc(80, y - 8, 52, i ? p(0.64, 0.88) : 1, i ? K : gray(0.45 + 0.55 * p(0.2, 0.4)));
+    }
+    box(8, 34, 144, 1, B);
+  };
+
+  art.styleVectors = ({ t, p, txt, box, line, fade }) => {
+    const q = p(0.18, 0.57),
+      r = p(0.57, 0.85);
+    txt("拙者", 80, 9, K, 700, 12);
+    box(80 - 18 - 54 * q, 22, 36 + 108 * q, 16, B);
+    for (let j = -8; j <= 8; j++)
+      box(78 + 8 * j, 27, 4, 6, j === 0 ? K : Math.abs(j) < 3 + q * 6 ? gray(0.7 - r * 0.42) : P);
+    for (let i = 0; i < 2; i++) {
+      const x = i ? 137 : 20;
+      fade(r, () => {
+        box(x - 2, 27, 4, 6);
+        line(x, 37, x, 47, G, 1, [2, 2]);
+        txt(i ? "でござる" : "いざ、参ろう", i ? 133 : 35, 56, K, 550, 10);
+      });
+    }
+  };
+
+  art.dialogueStyle = ({ t, p, txt, outline, fade, box }) => {
+    const q = p(0.21, 0.4) * (1 - p(0.63, 0.79));
+    outline(3, 3, 98, 20, P, W, 5);
+    txt("手伝ってくれる？", 52, 13, K, 500, 11);
+    fade(q, () => {
+      txt("です　ます", 114, 34, G, 600, 10);
+    });
+    const changed = t > 0.65,
+      w = changed ? 128 : 84;
+    outline(156 - w, 47, w, 21, K, K, 5);
+    txt(changed ? "ええ、お手伝いします。" : "うん、いいよ。", 156 - w / 2, 57, W, 550, 11);
+  };
+
+  art.stanceDetection = ({ t, txt, outline, box, fade }) => {
+    const i = Math.min(2, Math.floor(t * 3)),
+      hit = t * 3 - i > 0.35;
+    txt("Bike lanes", 80, 10, K, 700, 11);
+    txt(["“Build more.”", "“Take them out.”", "“How long is this one?”"][i], 80, 30, K, 500, 11);
+    ["For", "Against", "None"].forEach((l, j) => {
+      const on = hit && i === j,
+        x = 4 + 52 * j;
+      outline(x, 47, 48, 18, on ? K : P, on ? K : W, 3);
+      txt(l, x + 24, 56, on ? W : G, 600, 10);
+    });
+  };
+
+  art.modelExpansion = ({ p, box, stem }) => {
+    for (let i = 0; i < 3; i++) {
+      const a = i ? p(0.03 + 0.43 * (i - 1), 0.22 + 0.43 * (i - 1)) : 1;
+      if (!a) continue;
+      const q = i ? p(0.22 + 0.43 * (i - 1), 0.37 + 0.43 * (i - 1)) : 1,
+        b = i ? p(0.36 + 0.43 * (i - 1), 0.51 + 0.43 * (i - 1)) : 1;
+      const x = 19 + 54 * (i - 1 + a),
+        w = 24 + 10 * (i - 1 + q);
+      if (i) stem(x - 54 * a + (w - 10 * q) / 2 + 3, 59, x - w / 2 - 3, 59, 1, M);
+      for (let j = 0; j < 1 + i + Math.round(q); j++) {
+        box(x - w / 2, 56 - 10 * j, w, 7, gray(0.29 + 0.71 * b));
+        if (j < i + 1) box(x - w / 2 + 5 * q, 56 - 10 * j, w - 10 * q, 7);
+      }
+    }
+  };
+
+  art.lossSpikes = ({ txt, p, axis, line }) => {
+    axis(8, 52, 144, 47);
+    const paths = [
+      [7, 13, 19, 19, 24, 28, 29, 31, 30, 9, 29, 33, 36, 35, 39, 42, 41, 44, 43, 46, 46],
+      [7, 13, 19, 20, 24, 27, 29, 31, 30, 32, 33, 34, 36, 37, 39, 40, 42, 41, 44, 45, 46],
+    ];
+    paths.forEach((a, i) => {
+      const j = p(i ? 0.38 : 0, i ? 0.95 : 0.55) * 20;
+      for (let k = 0; k < j; k++)
+        line(
+          10 + 7 * k,
+          a[k],
+          10 + 7 * Math.min(k + 1, j),
+          lerp(a[k], a[k + 1], Math.min(1, j - k)),
+          i ? K : M,
+          2,
+        );
+    });
+  };
+
+  art.bottomToTop = ({ p, t, box, txt, line, outline, fade, circle }) => {
+    const q = p(0.28, 0.52),
+      r = p(0.53, 0.94);
+    line(6, 47, 155, 47, M, 2);
+    for (const [x, w, s] of [
+      [28, 31, "Attn"],
+      [65, 22, "LN"],
+      [93, 30, "FFN"],
+      [134, 22, "LN"],
+    ]) {
+      outline(x, 36, w, 22, M, W, 3);
+      txt(s, x + w / 2, 47, G, 600, 9);
+    }
+    if (t < 0.3) {
+      const a = p(0.02, 0.3);
+      fade(1 - 0.91 * a, () => circle(128 - 115 * a, 47, 4));
+    }
+    if (q) {
+      line(14, 46, 14, 14);
+      line(14, 14, 14 + 114 * q, 14);
+      if (q === 1) line(128, 14, 128, 47);
+      circle(128, 47, 2);
+    }
+    if (r) {
+      const a = 180 * r;
+      circle(a < 33 ? 128 : a < 147 ? 161 - a : 14, a < 33 ? 47 - a : a < 147 ? 14 : a - 133, 4);
+    }
+  };
+
+  art.lotteryTickets = ({ p, t, line, box, circle, fade, txt }) => {
+    const q = p(0.11, 0.35),
+      split = p(0.35, 0.58),
+      join = p(0.63, 0.88);
+    for (let row = 0; row < 2; row++) {
+      const y = 36 + (row ? 16 : -16) * q;
+      if (row && !q) continue;
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 3; j++) {
+          const c = gray(0.27 + split * ((i + 2 * j + row) % 3 === 0 ? 0.73 : -0.21));
+          line(13, y - 12 + 8 * i, 42, y - 10 + 10 * j, c);
+          line(42, y - 10 + 10 * j, 70, y - 8 + 16 * (i % 2), c);
         }
+      for (let j = 0; j < 3; j++) {
+        const n = 4 - j;
+        for (let i = 0; i < n; i++) circle([13, 42, 70][j], y + (2 * i - n + 1) * [4, 5, 8][j], 2.4);
       }
+      fade(split, () => {
+        line(77, y, 89, y, M);
+        box(92, y - 3, 14 + 14 * row, 6);
+      });
+      if (join) line(123, y, 123 + 12 * join, lerp(y, 36, join), M);
     }
-    if (t >= .63) {
-      ctx.globalAlpha = ease(t, .63, .69);
-      rect(focus[0] - 1, focus[1] - 1, 2, 2);
+    fade(join, () => {
+      box(137, 33, 21, 6);
+    });
+  };
+
+  art.shape = ({ t, p, txt, box, line, tag }) => {
+    const f = p(0.17, 0.4) + p(0.53, 0.78),
+      dx = R(f * 39);
+    line(10, 41, 150, 41, M);
+    for (let i = 0; i < 8; i++) {
+      const x = 11 + 19.5 * i;
+      box(x, 38, 1, 7, G);
+      txt(i, x, 56, G, 500, 10);
     }
-    ctx.globalAlpha = 1;
-  }
+    ["A", "B", "C"].forEach((s, i) => {
+      const x = 11 + dx + 19.5 * i;
+      tag(s, x - 8, 11, 16, W, K);
+      line(x, 28, x, 36, M, 1, [2, 2]);
+    });
+  };
 
-  const modelEdges = [
-    [0, 1], [0, 2], [3, 1], [3, 2],
-    [1, 4], [1, 5], [2, 4], [2, 5],
-  ];
-  const subnetworks = [[0, 2, 4, 5], [1, 3, 7]];
-
-  function network(scene, x, active, opacity, contrast) {
-    const { ctx, graphics: { line, rect } } = scene;
-    const nodes = [[x, 5], [x + 6, 5], [x + 6, 12], [x, 12], [x + 12, 5], [x + 12, 12]];
-    for (const [index, [from, to]] of modelEdges.entries()) {
-      const retained = active.includes(index);
-      ctx.globalAlpha = opacity * (retained ? .91 : contrast);
-      line(...nodes[from], ...nodes[to], false, retained || contrast >= .34 ? 1 : .5);
+  art.oneEmbedding = ({ t, p, txt, box, stem, fade, line }) => {
+    const b = [24, 13, 21, 16, 25, 11];
+    const masks = [
+      [1, 1, 0, 1, 0, 0],
+      [0, 1, 1, 0, 1, 1],
+    ];
+    const i = t < 0.5 ? 0 : 1,
+      f = t * 2 - i;
+    for (let k = 0; k < 6; k++)
+      box(
+        4 + k * 7,
+        49 - b[k],
+        5,
+        b[k],
+        masks[i][k] ? K : gray(1 - 0.84 * e(f, 0.07, 0.29) * (1 - e(f, 0.67, 0.95))),
+      );
+    for (let j = 0; j < 2; j++) {
+      const q = e(t, j * 0.5 + 0.14, j * 0.5 + 0.39),
+        y = 29 + j * 34;
+      if (!q) continue;
+      stem(48, 36, 76, y - 10, q);
+      for (let k = 0; k < 6; k++)
+        if (masks[j][k]) box(lerp(4, 80, q) + 7 * k, lerp(49, y, q) - b[k], 5, b[k]);
+      fade(q, () => txt(j ? "dog" : "cat", 141, y - 11, K, 650, 11));
     }
-    for (const [index, [px, py]] of nodes.entries()) {
-      const retained = active.some(edge => modelEdges[edge].includes(index));
-      ctx.globalAlpha = opacity * (retained ? 1 : Math.max(.34, contrast));
-      rect(px - 1, py - 1, 2, 2);
+  };
+
+  art.selfExamination = ({ t, p, box, txt, line, outline, circle, fade }) => {
+    function claw(x, y) {
+      box(x - 7, y, 14, 2);
+      box(x - 8, y, 2, 7);
+      box(x + 6, y, 2, 7);
+      box(x - 1, Math.max(2, y - 7), 2, 7);
     }
-    ctx.globalAlpha = 1;
-  }
-
-  function tickets(scene, t) {
-    if (t < .23) {
-      network(scene, 13, [], 1, .68);
-      return;
-    }
-    const spread = ease(t, .23, .48);
-    const pruning = ease(t, .47, .69);
-    const contrast = mix(.68, .12, pruning);
-    network(scene, mix(13, 3, spread), pruning > 0 ? subnetworks[0] : [], 1, contrast);
-    network(scene, mix(13, 25, spread), pruning > 0 ? subnetworks[1] : [], spread, contrast);
-  }
-
-  const examples = [
-    [".#.", "###", ".#."],
-    ["###", "#..", "###"],
-    ["#.#", ".#.", "#.#"],
-    [".#.", "###", "#.#"],
-    ["###", ".#.", ".#."],
-    ["#.#", "###", ".#."],
-  ];
-  const trainingMasks = [0x93, 0x69, 0xa6, 0xc5, 0x5c, 0x3a];
-
-  function influence(scene, t) {
-    const { ctx, graphics: { line, rect, stamp } } = scene;
-    const index = Math.min(examples.length - 1, Math.floor(t * examples.length));
-    for (const [i, example] of examples.entries()) {
-      if (i === index) continue;
-      ctx.globalAlpha = .31;
-      stamp(example, 3 + 6 * i, 1);
-    }
-    const x = 3 + 6 * index;
-    ctx.globalAlpha = 1;
-    stamp(examples[index], x, 1);
-    const travel = ease(t * examples.length - index, .01, .43);
-    const cursor = mix(x + 1, 19, travel);
-    ctx.globalAlpha = .43;
-    line(x + 1, 5, cursor, mix(5, 8, travel), false, .5);
-    for (let unit = 0; unit < 8; unit += 1) {
-      const active = (trainingMasks[index] & (1 << unit)) !== 0;
-      ctx.globalAlpha = active ? mix(.20, 1, travel) : .20;
-      rect(10 + 5 * (unit % 4), 9 + 5 * Math.floor(unit / 4), 4, 3);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const replacements = [
-    "fun", "warm", "lovely", "moving", "gripping", "heartfelt", "touching", "charming",
-    "delightful", "funny", "witty", "soulful", "sweet", "sharp", "strong", "fresh", "clever",
-    "playful", "lively", "brilliant", "bold", "stylish", "magical", "dreamy", "wonderful",
-    "timeless", "vivid", "thoughtful", "tender", "kind", "rich", "captivating", "quirky",
-    "polished", "solid", "beautiful", "memorable",
-  ];
-  const thumb = ["..#..", "..##.", "#.###", "#.###", "#.##."];
-  function words(scene, t) {
-    const { stamp } = scene.graphics;
-    const firstWord = .23;
-    if (t < firstWord) stamp(thumb, 18, mix(2, 8, ease(t, .12, firstWord)));
-    // The reel keeps only the visible word and its immediate neighbour in the DOM.
-    const spin = clamp((t - firstWord) / (1 - firstWord));
-    const count = replacements.length;
-    const cursor = (count - 1) * (1 - (1 - spin) ** 1.5);
-    const position = Math.floor(cursor);
-    const end = scene.wordTarget ?? count - 1;
-    const index = (end + 1 + position) % count;
-    const current = t < firstWord ? "" : replacements[index];
-    const next = replacements[(index + 1) % count];
-    if (scene.word.textContent !== current) scene.word.textContent = current;
-    if (scene.nextWord.textContent !== next) scene.nextWord.textContent = next;
-    scene.reel.style.transform = "translateY(" + (-50 * (cursor - position)) + "%)";
-  }
-
-  const question = ["###", "..#", ".##", "...", ".#."];
-  const entityToken = [".#.", "#.#", ".#."];
-  const mentionVectors = [[3, 1, 2], [1, 4, 1]];
-  function readingPage(scene, activeLine) {
-    const { ctx, graphics: { rect, border } } = scene;
-    ctx.globalAlpha = .56;
-    border(1, 2, 9, 12);
-    for (let row = 0; row < 4; row += 1) {
-      ctx.globalAlpha = row === activeLine ? 1 : .30;
-      rect(3, 5 + 2 * row, row === 3 ? 3 : 5, .5);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const arrowShape = ["...#..", "....#.", "######", "....#.", "...#.."];
-  function arrow(scene, x, y, opacity = 1) {
-    scene.ctx.globalAlpha = .68 * opacity;
-    scene.graphics.stamp(arrowShape, x, y - 1, .5);
-  }
-
-  function embedding(scene, x, baseline, vector) {
-    const { rect } = scene.graphics;
-    for (const [index, height] of vector.entries()) rect(x + index * 2, baseline - height + 1, 1, height);
-  }
-
-  function unknown(scene, t) {
-    const { ctx, graphics: { rect, stamp, line } } = scene;
-    const reading = Math.min(3, Math.floor(t * 5));
-    readingPage(scene, reading);
-    for (const [i, x] of [13, 17, 28, 32].entries()) {
-      tokenDot(scene, x, 5, i === reading ? .64 : .27);
-    }
-    ctx.globalAlpha = .39;
-    rect(36, 7, 3);
-
-    ctx.globalAlpha = 1;
-    if (t < .64) stamp(question, 22, 3);
-    else stamp(entityToken, 22, 4);
-    const learned = ease(t, .32, .62);
-    if (learned > 0) {
-      ctx.globalAlpha = .39;
-      line(23, 9, 23, 11, true);
-      ctx.globalAlpha = 1;
-      embedding(scene, 21, 15, [2, 4, 3].map(value => Math.round(value * learned)));
-    }
-    const reused = ease(t, .69, .92);
-    if (reused > 0) {
-      ctx.globalAlpha = .49;
-      line(27, 13, mix(27, 37, reused), mix(13, 8, reused), true);
-      ctx.globalAlpha = reused;
-      stamp(entityToken, 36, 4);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function entity(scene, t) {
-    const { ctx, graphics: { rect, stamp, line } } = scene;
-    readingPage(scene, t < .41 ? 0 : 2);
-    for (const [i, row] of [4, 12].entries()) {
-      const read = ease(t, .08 + .30 * i, .28 + .30 * i);
-      if (read === 0) continue;
-      tokenDot(scene, 12, row, read * .31);
-      tokenDot(scene, 20, row, read * .31);
-      ctx.globalAlpha = read;
-      stamp(entityToken, 16, row - 1);
-      embedding(scene, 25, row + 2, mentionVectors[i].map(value => Math.round(value * read)));
-    }
-
-    const pooled = ease(t, .64, .88);
-    if (pooled > 0) {
-      ctx.globalAlpha = .43;
-      line(30, 6, 33, 10, true);
-      line(30, 14, 33, 10, true);
-      ctx.globalAlpha = 1;
-      for (const [index, first] of mentionVectors[0].entries()) {
-        const second = mentionVectors[1][index];
-        const height = Math.max(first, second);
-        const x = mix(25, 34, pooled) + index * 2;
-        const y = mix(first >= second ? 6 : 14, 11, pooled);
-        rect(x, y - height + 1, 1, height);
+    if (t < 0.36) {
+      for (let i = 0; i < 2; i++) {
+        outline(3 + 94 * i, 10, 60, 50, P, W, 3);
+        box(10 + i * 94, 51, 46, 2, M);
+        box(i ? 134 : 15, 39, 12, 12);
       }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const modelSizes = [
-    { x: 4, width: 5, layers: 2 },
-    { x: 18, width: 7, layers: 3 },
-    { x: 34, width: 9, layers: 5 },
-  ];
-
-  function expansion(scene, t) {
-    const { ctx, graphics: { rect, line } } = scene;
-    const copyStarts = [.15, .53];
-    const copyEnds = [.28, .67];
-    for (const [index, model] of modelSizes.entries()) {
-      const donor = modelSizes[index - 1];
-      if (donor && t < copyStarts[index - 1]) break;
-      const start = copyStarts[index - 1];
-      const end = copyEnds[index - 1];
-      const copy = donor ? ease(t, start, end) : 1;
-      const grow = donor ? ease(t, end, end + .13) : 1;
-      const train = donor ? ease(t, end + .13, end + .22) : 1;
-      const x = donor ? mix(donor.x, model.x, copy) : model.x;
-      const width = donor ? Math.round(mix(donor.width, model.width, grow)) : model.width;
-      const layers = donor ? Math.round(mix(donor.layers, model.layers, grow)) : model.layers;
-
-      if (donor) {
-        ctx.globalAlpha = .35;
-        line(donor.x + Math.ceil(donor.width / 2) + 1, 13, x - (width + 1) / 2, 13, true);
-      }
-      for (let layer = 0; layer < layers; layer += 1) {
-        const y = 13 - layer * 3;
-        if (donor && layer < donor.layers) {
-          ctx.globalAlpha = mix(.45, 1, train);
-          rect(x - (width - 1) / 2, y, width, 2);
-          ctx.globalAlpha = 1;
-          rect(x - (donor.width - 1) / 2, y, donor.width, 2);
-        } else {
-          ctx.globalAlpha = mix(.42, 1, train);
-          rect(x - (width - 1) / 2, y, width, 2);
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const leftHouse = [
-    "......##......",
-    ".....####.....",
-    "...########...",
-    "..##########..",
-    "##############",
-    "..##########..",
-    "..###....###..",
-    "..###....###..",
-    "..###....###..",
-  ];
-  const rightHouse = [
-    "......##..##..",
-    ".....####.##..",
-    "...#########..",
-    "..##########..",
-    "##############",
-    "..##########..",
-    "..###....###..",
-    "..###....###..",
-    "..###....###..",
-  ];
-  const cameraBody = [
-    "..###......",
-    ".#########.",
-    "#####.#####",
-    "####...####",
-    "####...####",
-    "#####.#####",
-    ".#########.",
-  ];
-
-  function cameraView(ctx, x, target, tone) {
-    ctx.globalAlpha = tone;
-    ctx.beginPath();
-    ctx.moveTo(target - 5.5, 6);
-    ctx.lineTo(x, 12.8);
-    ctx.lineTo(target + 5.5, 6);
-    ctx.fill();
-  }
-
-  function sfmCorrection(scene, t) {
-    const { ctx, graphics: { line, stamp, stroke } } = scene;
-    const drag = ease(t, .30, .62);
-    const second = mix(18, 30, drag);
-    const look = mix(8, 30, drag);
-    cameraView(ctx, 8, 8, .18);
-    cameraView(ctx, second, look, .15);
-    ctx.globalAlpha = .80;
-    stamp(leftHouse, 4.5, .5, .5);
-    stamp(rightHouse, 26.5, .5, .5);
-
-    const reject = ease(t, .66, .73);
-    const keep = 1 - ease(t, .74, .86);
-    const middle = (8 + second) / 2;
-    if (keep > 0) {
-      ctx.globalAlpha = .62 * keep;
-      const gap = 2.5 * reject;
-      line(12, 15, middle - gap, 15, true, .5);
-      line(middle + gap, 15, second - 4, 15, true, .5);
-    }
-    if (reject > 0 && keep > 0) {
-      ctx.globalAlpha = .92 * reject * keep;
-      stroke([[middle - 1, 14], [middle + 1, 16]]);
-      stroke([[middle + 1, 14], [middle - 1, 16]]);
-    }
-    ctx.globalAlpha = 1;
-    stamp(cameraBody, second - 2.75, 13.75, .5);
-    stamp(cameraBody, 5.25, 13.75, .5);
-    const hand = ease(t, .18, .26) * (1 - ease(t, .62, .69));
-    if (hand > 0) {
-      const x = mix(25, second + 3.5, ease(t, .18, .30));
-      const y = mix(10, 13.75, ease(t, .18, .30));
-      ctx.globalAlpha = .78 * hand;
-      stroke([[x, y], [x, y + 3], [x + .9, y + 2.2], [x + 2.4, y + 2.2], [x, y]]);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function shiftedPosition(scene, t) {
-    const { ctx, graphics: { rect } } = scene;
-    const shift = 2 * ease(t, .21, .37) + 2 * ease(t, .60, .77);
-    ctx.globalAlpha = .21;
-    rect(4, 10, 31);
-    for (let index = 0; index < 7; index += 1) {
-      rect(4 + tokenSpacing * index, 10, 1, 2);
-    }
-    for (const [index, tone] of [1, .55, .76].entries()) {
-      const x = 4 + tokenSpacing * (index + shift);
-      tokenDot(scene, x, 4, tone);
-      ctx.globalAlpha = tone * .52;
-      rect(x, 8, 1, 2);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const walkingThumbnail = ["#..#.#", ".#.###", ".#####", "..#.#."];
-  const jumpingThumbnail = ["...#.#", "#..###", ".#####", "..#..#"];
-  const catBody = [
-    ".##.....#.#.",
-    "##......###.",
-    ".#.....##.##",
-    ".##...######",
-    "..########..",
-    "...######...",
-  ];
-  const walkingLegs = ["...#....#...", "....#..#...."];
-  const crouchingCat = [
-    ".##.........",
-    "##.......#.#",
-    ".#......###.",
-    ".###..###.##",
-    "...#########",
-    "...##...##..",
-  ];
-  const jumpingCat = [
-    ".........#.#",
-    ".##......###",
-    "##.....###.#",
-    ".###########",
-    "..########..",
-    "...##...##..",
-    "..#......#..",
-  ];
-  const playSymbol = ["#..", "###", "#.."];
-
-  function temporalGan(scene, t) {
-    const { ctx, graphics: { rect, border, stamp } } = scene;
-    if (t < .48) {
-      ctx.globalAlpha = .48;
-      border(4, 2, 32, 14);
-      for (const x of [12, 20, 28]) rect(x, 2, .5, 14);
-      for (let i = 0; i < 4; i += 1) {
-        const x = 4 + 8 * i;
-        const ready = ease(t, .06 + .085 * i, .15 + .085 * i);
-        const high = i === 1 || i === 2;
-        ctx.globalAlpha = i === 0 ? mix(.78, 1, ready) : ready;
-        stamp(high ? jumpingThumbnail : walkingThumbnail, x + 1, high ? 6 : 8);
-      }
-      ctx.globalAlpha = 1;
-      return;
-    }
-
-    const playback = clamp((t - .52) / .42);
-    const jump = clamp((playback - .19) / .59);
-    const height = 4 * Math.sin(Math.PI * jump);
-    const left = mix(4, 23, playback);
-    const crouching = (playback >= .13 && playback < .23) || (playback > .74 && playback <= .84);
-    const step = Math.floor(playback * 12) % walkingLegs.length;
-    const walkingCat = [...catBody, walkingLegs[step]];
-    const pose = height > 1 ? jumpingCat : (crouching ? crouchingCat : walkingCat);
-    ctx.globalAlpha = .48;
-    border(2, 0, 36, 18);
-    ctx.globalAlpha = 1;
-    stamp(pose, left, 13 - pose.length - height);
-    ctx.globalAlpha = .23;
-    rect(4, 13, 32, .5);
-    rect(9, 15, 27, .5);
-    ctx.globalAlpha = .40;
-    rect(19, 12, 3);
-    ctx.globalAlpha = .65;
-    rect(19, 11, 3);
-    stamp(playSymbol, 4, 14);
-    ctx.globalAlpha = 1;
-    rect(9, 15, 1 + Math.floor(26 * playback), .5);
-  }
-
-  const smallSnakeHead = [".##.", "#.##", ".###"];
-  const largeSnakeHead = [".####.", "###.##", "######", ".####."];
-
-  function snakeCurve(graphics, points, thick = false) {
-    for (let i = 1; i < points.length; i += 1) {
-      const [x0, y0] = points[i - 1];
-      const [x1, y1] = points[i];
-      graphics.line(x0, y0, x1, y1);
-      if (thick) {
-        const vertical = Math.abs(y1 - y0) > Math.abs(x1 - x0);
-        const dx = vertical ? 1 : 0;
-        const dy = vertical ? 0 : 1;
-        graphics.line(x0 + dx, y0 + dy, x1 + dx, y1 + dy);
-      }
-    }
-  }
-
-  function headDimension(scene, t) {
-    const { ctx, graphics } = scene;
-    const { rect, stamp } = graphics;
-    const wave = t * Math.PI * 2;
-    ctx.fillStyle = "#757575";
-    snakeCurve(graphics, [[12, 12], [9, 13], [6, 14], [4, 13]], true);
-    snakeCurve(graphics, [[4, 13], [2, 13], [0, 14]]);
-
-    for (let i = 0; i < 4; i += 1) {
-      const x = 5 * i;
-      const y = 5 + Math.round(Math.sin(wave + .85 * i));
-      const neckX = x + 1;
-      snakeCurve(graphics, [[neckX, y + 2], [neckX, 10], [8 + 2 * i, 12], [12, 12]]);
-      stamp(smallSnakeHead, x, y);
-      if (i === 3 && t > .24 && t < .39) rect(19, y + 1);
-    }
-
-    ctx.fillStyle = scene.ink;
-    snakeCurve(graphics, [[32, 14], [30, 16], [26, 16], [23, 15], [22, 13]], true);
-    snakeCurve(graphics, [[22, 13], [24, 12], [26, 13]]);
-    for (const [i, x] of [22, 32].entries()) {
-      const y = 1 + Math.round(Math.sin(wave + 1.3 * i));
-      const points = i === 0
-        ? [[x + 2, y + 3], [x + 1, 7], [x + 3, 10], [29, 12], [32, 14]]
-        : [[x + 2, y + 3], [36, 8], [36, 10], [34, 12], [32, 14]];
-      snakeCurve(graphics, points, true);
-      stamp(largeSnakeHead, x, y);
-      if (i === 1 && t > .51 && t < .67) rect(38, y + 2, 2);
-    }
-  }
-
-  function learningRate(scene, t) {
-    const { ctx, graphics: { rect, line } } = scene;
-    const warm = mix(.30, 1, ease(t, .05, .18));
-    const steady = ease(t, .18, .35);
-    const end = ease(t, .35, .53);
-    const score = ease(t, .62, .90);
-    ctx.globalAlpha = .23;
-    rect(2, 12, 16, .5);
-    rect(2, 2, .5, 10);
-    ctx.globalAlpha = .60;
-    if (end > 0) line(12, 3, mix(12, 18, end), mix(3, 11, end));
-    ctx.globalAlpha = 1;
-    line(3, 11, mix(3, 6, warm), mix(11, 3, warm));
-    if (steady > 0) line(6, 3, mix(6, 12, steady), 3);
-    if (end > 0) line(12, 3, mix(12, 18, end), 3);
-    if (score > 0) {
-      arrow(scene, 21, 7, score);
-      ctx.globalAlpha = .60;
-      rect(26, 9, Math.round(8 * score), 2);
-      ctx.globalAlpha = 1;
-      rect(26, 4, Math.round(13 * score), 2);
-    }
-  }
-
-  function vocabEncounter(scene, t) {
-    const { ctx, graphics: { rect, border, line } } = scene;
-    const translated = t >= .58;
-    const drop = ease(t, .24, .58);
-    ctx.globalAlpha = .48;
-    border(2, 6, 36, 12);
-    ctx.globalAlpha = .38;
-    if (drop > 0 && !translated) line(20, 3, 20, mix(4, 8, drop), true);
-    ctx.globalAlpha = 1;
-    scene.sourcePhrase.hidden = translated;
-    scene.translatedPhrase.hidden = !translated;
-    scene.targetWord.style.opacity = String(1 - drop);
-    scene.targetWord.style.transform = "translateY(" + (12 * drop) + "px)";
-  }
-
-  const baseEmbedding = [6, 4, 5, 3];
-  const sourceMatrices = [
-    [[1, 0, 0, 0], [1, 0, 0, 1], [0, 1, 0, 0]],
-    [[0, 0, 0, 1], [0, 0, 1, 0], [0, 1, 1, 0]],
-  ];
-  const wordMasks = [
-    [0, 1],
-    [2, 0],
-  ].map(columns => {
-    const selected = sourceMatrices.map((matrix, i) => matrix[columns[i]]);
-    return baseEmbedding.map((_, row) => Math.max(...selected.map(column => column[row])));
-  });
-
-  function sharedEmbedding(scene, t) {
-    const { ctx, graphics: { rect, line } } = scene;
-    const index = t < .50 ? 0 : 1;
-    const phase = 2 * t - index;
-    const mask = wordMasks[index];
-    const approach = ease(phase, .10, .34);
-    const applied = ease(phase, .26, .43) * (1 - ease(phase, .62, .84));
-    const maskOpacity = ease(phase, .04, .13) * (1 - ease(phase, .40, .57));
-    const baseX = 3;
-    const baseline = 10;
-
-    for (const [col, height] of baseEmbedding.entries()) {
-      const x = baseX + 3 * col;
-      ctx.globalAlpha = mask[col] ? 1 : mix(1, .16, applied);
-      rect(x, baseline - height + 1, 2, height);
-      ctx.globalAlpha = maskOpacity * (mask[col] ? .95 : .28);
-      rect(x, mix(1, 4, approach), 2, 1);
-    }
-
-    for (const [i, wordMask] of wordMasks.entries()) {
-      const local = i < index ? 1 : i === index ? phase : 0;
-      const travel = ease(local, .43, .76);
-      const row = i === 0 ? 6 : 15;
-      scene.demoEvidence[i].style.opacity = String(ease(local, .63, .80));
-      if (travel === 0) continue;
-      ctx.globalAlpha = .35 * travel;
-      line(15, 10, 21, row, true);
-      ctx.globalAlpha = 1;
-      for (const [col, height] of baseEmbedding.entries()) {
-        const value = height * wordMask[col];
-        rect(mix(baseX, 22, travel) + 3 * col, mix(baseline, row, travel) - value + 1, 2, value);
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const guidedRoute = [[5, 13], [5, 15], [13, 15], [10, 15], [13, 15], [13, 6], [23, 6]];
-  const mazeCar = [".###.", "#####", ".#.#."];
-  const goalFlag = ["##..", "##..", "..##", "..##"];
-  const faceOutline = ["..####..", ".#....#.", "#......#", "#......#", "#......#", "#......#", ".#....#.", "..####.."];
-  const smile = ["#..#", ".##."];
-  const frown = [".##.", "#..#"];
-
-  function dqnTamer(scene, t) {
-    const { ctx, graphics: { rect, border, stamp } } = scene;
-    const travel = clamp((t - .07) / .85);
-    const position = travel * (guidedRoute.length - 1);
-    const leg = Math.min(guidedRoute.length - 2, Math.floor(position));
-    const progress = ease(position - leg, 0, 1);
-    const [x, y] = guidedRoute[leg];
-    const [nextX, nextY] = guidedRoute[leg + 1];
-    const reachedGoal = travel === 1;
-
-    ctx.globalAlpha = .30;
-    border(1, 0, 28, 18);
-    ctx.globalAlpha = .44;
-    rect(8, 0, 1, 8);
-    rect(17, 10, 1, 8);
-    ctx.globalAlpha = .63;
-    rect(22, 1, 1, 4);
-    stamp(goalFlag, 23, 1);
-    ctx.globalAlpha = 1;
-    stamp(mazeCar, mix(x, nextX, progress) - 2, mix(y, nextY, progress) - 1);
-    const wrongTurn = leg === 0 || leg === 2;
-    const reaction = ease(t, .015, .065) * (reachedGoal ? .70 : 1);
-    ctx.globalAlpha = .37 * reaction;
-    stamp(faceOutline, 31, 4);
-    ctx.globalAlpha = .89 * reaction;
-    rect(33, 6);
-    rect(36, 6);
-    stamp(wrongTurn ? frown : smile, 33, 8);
-    if (reachedGoal) {
-      ctx.globalAlpha = 1;
-      stamp(["...#", "#.#.", ".#.."], 23, 9);
+      fade(p(0.1, 0.22), () => {
+        claw(80, 25);
+        line(69, 43, 91, 43);
+        line(85, 38, 91, 43);
+        line(85, 48, 91, 43);
+      });
     } else {
-      ctx.globalAlpha = .55 * reaction;
-      rect(33, 14, 5);
-      if (!wrongTurn) rect(35, 12, 1, 5);
+      const q = p(0.6, 0.86),
+        x = 130 - 100 * q,
+        y = 53 - 25 * Math.sin(q * Math.PI);
+      box(9, 60, 42, 2, G);
+      box(9, 53, 2, 7, G);
+      box(49, 53, 2, 7, G);
+      box(58, 60, 95, 1, P);
+      box(83, 48, 12, 12, M);
+      fade(p(0.43, 0.5) * (1 - p(0.58, 0.64)), () => txt("Circle into the tray.", 80, 11, K, 550, 11));
+      circle(x, y, 7);
+      if (t > 0.59 && t < 0.9) claw(x, y - 12);
+      fade(p(0.88, 0.98), () => {
+        line(23, 38, 28, 43, K, 2);
+        line(28, 43, 37, 32, K, 2);
+      });
     }
-    ctx.globalAlpha = 1;
-  }
+  };
 
-  const rawLoss = [6,7,8,9,9,10,10,2,9,10,11,11,12,12,12,13];
-  const stableLoss = [6,7,8,9,9,10,10,10,11,11,11,12,12,12,13,13];
-  function lossSpikes(scene, t) {
-    const { ctx, graphics: { line, rect } } = scene;
-    const trace = mix(.19, 1, ease(t, .03, .62));
-    const stable = ease(t, .57, .87);
-    ctx.globalAlpha = .23;
-    rect(2, 14, 36, .5);
-    rect(2, 2, .5, 12);
-    for (const [series, tone] of [[rawLoss,.68], [stableLoss,stable]]) {
-      ctx.globalAlpha = tone;
-      const end = (series.length - 1) * trace;
-      for (let i = 0; i < end; i += 1) {
-        const part = Math.min(1, end - i);
-        line(5 + 2 * i, series[i], 5 + 2 * (i + part), mix(series[i], series[i + 1], part));
+  art.interpolatingPrediction = ({ t, p, box, line, outline, fade, txt }) => {
+    const q = p(0.09, 0.43),
+      a = p(0.47, 0.64),
+      b = p(0.69, 0.93);
+    function plus(x, y) {
+      box(x - 2, y - 9, 4, 18);
+      box(x - 9, y - 2, 18, 4);
+    }
+    outline(4, 21, 30, 30, M, W, 3);
+    plus(19, 36);
+    for (let j = 0; j < 2; j++) {
+      const y = 18 + 36 * j;
+      line(36, 36, 58, y, M, 1, [2, 2]);
+      outline(60, y - 14, 28, 28, M, W, 3);
+      fade(1 - 0.55 * q, () => {
+        box(66, y - 8, 16, 16);
+        if (j) box(70, y - 4, 8, 8, W);
+      });
+      fade(q * 0.55, () => plus(74, y));
+      fade(a * (1 - b), () => box(103, lerp(y, 36, b) - 3, lerp(j ? 15 : 44, 29.5, b), 6));
+    }
+    fade(b, () => {
+      box(103, 33, 30, 6);
+    });
+  };
+  // Draw small pictograms in normalized coordinates for crisp silhouettes.
+  function glyph(d, kind, x, y, size, c = K) {
+    const { ctx } = d;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 24, size / 24);
+    ctx.translate(-12, -12);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    function path(p, fill = c) {
+      ctx.fillStyle = fill;
+      ctx.fill(new Path2D(p));
+    }
+    function trace(p, w = 2, tone = c) {
+      ctx.strokeStyle = tone;
+      ctx.lineWidth = w;
+      ctx.stroke(new Path2D(p));
+    }
+    function dot(x, y, r, color = c) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    if (kind === "pine") path("M12 0 L4 10 H7 L2 16 H6 L1 21 H10 V24 H14 V21 H23 L18 16 H22 L17 10 H20 Z");
+    if (kind === "tree") {
+      path("M10 13H14V24H10Z");
+      dot(12, 7, 7);
+      dot(7.3, 12, 6.5);
+      dot(16.7, 12, 6.5);
+    }
+    if (kind === "fish" || kind === "fin") {
+      if (kind === "fin") {
+        ctx.translate(24, 0);
+        ctx.scale(-1, 1);
+      }
+      path("M6 10Q14 0 24 12Q15 24 6 14L0 20V4Z");
+      dot(18, 11, 1.8, W);
+    }
+    if (kind === "bird" || kind === "wing") {
+      if (kind === "wing") {
+        path("M11 2V17Q11 22 5 22Q1 22 1 19C1 15 5 14 8 15V3L11 2Q12 5 16 6Q22 8 18 14Q18 10 13 10L11 9Z");
+      } else {
+        path("M5 4L22 1V17H19V8L8 10V20H5Z");
+        dot(4.4, 19.6, 4.3);
+        dot(18.3, 17, 4.2);
       }
     }
-    ctx.globalAlpha = 1;
-  }
-
-  function bottomToTop(scene, t) {
-    const { ctx, graphics: { line, rect, border } } = scene;
-    const bridge = ease(t, .35, .58);
-    ctx.globalAlpha = .28;
-    rect(3, 11, 35);
-    for (const x of [8, 17, 30]) border(x, 8, 6, 7);
-    ctx.globalAlpha = .71;
-    rect(10, 10, 2, 3);
-    rect(19, 10, 2, 3);
-    rect(32, 10, 2, 3);
-
-    if (t < .33) {
-      const pulse = ease(t, .06, .31);
-      ctx.globalAlpha = 1 - .93 * pulse;
-      rect(mix(34, 4, pulse), 10, 2, 3);
+    if (kind === "car") {
+      path("M1 11 L4 10 L8 5H16L20 10L23 11V17H1Z");
+      dot(6, 17, 2.8);
+      dot(18, 17, 2.8);
+      path("M7 10L9 7H15L17 10Z", W);
+      dot(20, 13, 1, W);
     }
-    if (bridge > 0) {
-      ctx.globalAlpha = .71;
-      line(4, 10, 4, 3);
-      line(4, 3, mix(4, 27, bridge), 3);
-      if (bridge === 1) line(27, 3, 27, 10);
+    if (kind === "umbrella") {
+      path("M1 12 Q11 -8 23 12 Q20 9 16 12 Q12 9 8 12 Q4 9 1 12");
+      trace("M12 2V0.9 M12 9V19 C12 24 5 24 5 19", 2.1);
     }
-    if (t >= .58) {
-      const pulse = ease(t, .58, .90);
-      const at = pulse * 37;
-      const x = at < 7 ? 27 : at < 30 ? 34 - at : 4;
-      const y = at < 7 ? 10 - at : at < 30 ? 3 : at - 27;
-      ctx.globalAlpha = 1;
-      rect(x - 1, y - 1, 3, 3);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function arc(line, x, y, span, height) {
-    line(x, y, x + 2, y - height);
-    line(x + 2, y - height, x + span - 2, y - height);
-    line(x + span - 2, y - height, x + span, y);
-  }
-
-  function dependencyExamples(scene, t) {
-    const { ctx, graphics: { line } } = scene;
-    const predict = ease(t, .56, .83);
-    for (const [i, candidate] of [4, 16, 28].entries()) {
-      for (let j = 0; j < 3; j += 1) tokenDot(scene, candidate + 3 * j, 5, i === 1 ? .80 : .29);
-      ctx.globalAlpha = i === 1 ? mix(.4, 1, predict) : .28;
-      arc(line, candidate, 4, i === 1 ? 6 : 3, 3);
-    }
-    for (let i = 0; i < 7; i += 1) tokenDot(scene, 4 + 5 * i, 15, .65);
-    ctx.globalAlpha = predict;
-    if (predict > 0) arc(line, 14, 14, 10, 4);
-    ctx.globalAlpha = 1;
-  }
-
-  function spanExamples(scene, t) {
-    const { ctx, graphics: { border, rect } } = scene;
-    const similar = ease(t, .20, .42);
-    const predicted = ease(t, .56, .78);
-    ctx.globalAlpha = .64 * similar;
-    rect(1, 1, .5, 3);
-    ctx.globalAlpha = mix(.34, .62, predicted);
-    border(1, 10, 38, 7);
-    ctx.globalAlpha = 1;
-    scene.demoEvidence[1].style.opacity = String(mix(1, .44, similar));
-    scene.demoResult.textContent = predicted === 1 ? "PER" : "?";
-  }
-
-  const toyBlock = ["####", "#..#", "#..#", "####"];
-  const gripper = ["..##..", "..##..", "######", "#....#"];
-  const tickMark = ["....#", "...#.", "#.#..", ".#..."];
-  const toyCircle = [".##.","#..#","#..#",".##."];
-
-  function selfExamination(scene, t) {
-    const { ctx, graphics: { rect, stamp, border } } = scene;
-    scene.demoAfter.hidden = t < .49 || t >= .60;
-    if (t < .31) {
-      ctx.globalAlpha = .43;
-      border(1, 3, 15, 13);
-      border(24, 3, 15, 13);
-      rect(3, 14, 10, .5);
-      rect(26, 14, 10, .5);
-      ctx.globalAlpha = 1;
-      stamp(toyBlock, 3, 10);
-      stamp(toyBlock, 32, 10);
-      if (t > .16) {
-        arrow(scene, 18.5, 11, ease(t, .16, .20));
-        ctx.globalAlpha = .48;
-        stamp(gripper, 17, 4);
+    if (kind === "sun") {
+      dot(12, 12, 6);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        trace(
+          "M" +
+            (12 + 8.5 * Math.cos(a)) +
+            " " +
+            (12 + 8.5 * Math.sin(a)) +
+            "L" +
+            (12 + 11 * Math.cos(a)) +
+            " " +
+            (12 + 11 * Math.sin(a)),
+          1.9,
+        );
       }
-      ctx.globalAlpha = 1;
-      return;
     }
-    const move = ease(t, .60, .86);
-    const lift = Math.sin(Math.PI * move) * 5;
-    const x = mix(29, 7, move);
-    ctx.globalAlpha = .48;
-    rect(3, 15, 12, .5);
-    rect(3, 13, .5, 2);
-    rect(14, 13, .5, 2);
-    rect(17, 15, 20, .5);
-    ctx.globalAlpha = .43;
-    stamp(toyBlock, 19, 11);
-    ctx.globalAlpha = mix(.60, 1, ease(t, .36, .49));
-    if (t >= .60 && t < .89) stamp(gripper, x - 1, 8 - lift);
-    stamp(toyCircle, x, 11 - lift);
-    if (t >= .90) stamp(tickMark, 31, 8);
-    ctx.globalAlpha = 1;
+    if (kind === "glasses") {
+      path("M0 7H24L23 12C22 20 14 20 13 12Q12 9 11 12C10 20 2 20 1 12Z");
+      trace("M4 11L6 9.5 M16 11L18 9.5", 1.25, W);
+    }
+    if (kind === "cloud" || kind === "rain" || kind === "mist") {
+      if (kind === "cloud") ctx.translate(0, 4);
+      dot(6, 10, 5);
+      dot(11.5, 7, 6.5);
+      dot(18, 10, 5);
+      path("M6 7H18V15H6Z");
+      if (kind !== "cloud")
+        for (let i = 0; i < (kind === "rain" ? 3 : 2); i++) {
+          const xx = (kind === "rain" ? 6 : 9) + i * 6,
+            h = (d.t * 10 + i * 0.59) % 1;
+          ctx.globalAlpha *= 0.55 + 0.45 * Math.sin(h * Math.PI);
+          trace("M" + xx + " " + (17 + 3 * h) + "l-1.1 2.6", 1.8);
+        }
+    }
+    if (kind === "camera") {
+      path("M2 6H6L8 3H16L18 6H22Q24 6 24 8V19Q24 21 22 21H2Q0 21 0 19V8Q0 6 2 6Z");
+      dot(12, 13, 5.9, W);
+      dot(12, 13, 4.1, c);
+      dot(20.5, 9, 1.1, W);
+    }
+    ctx.restore();
   }
 
-  const predictionSample = ["..#..","..#..","#####","..#..","..#.."];
-  const mixingPartners = [
-    ["..#..",".###.",".###.","#####","#####"],
-    ["#####","#...#","#...#","#...#","#####"],
-  ];
-  const mixedScores = [10, 4];
-  function interpolatingPrediction(scene, t) {
-    const { ctx, graphics: { rect, line, stamp, border } } = scene;
-    const blend = ease(t, .19, .48);
-    const score = ease(t, .50, .69);
-    const average = ease(t, .72, .94);
-    ctx.globalAlpha = .51;
-    border(1, 5, 8, 8);
-    ctx.globalAlpha = 1;
-    stamp(predictionSample, 2, 6);
-    for (const [i, partner] of mixingPartners.entries()) {
-      const y = 1 + 9 * i;
-      ctx.globalAlpha = .38;
-      border(15, y, 8, 8);
-      line(10, 9, 13, y + 3, true, .5);
-      if (blend > 0 && blend < 1) {
-        ctx.globalAlpha = .53;
-        rect(mix(10, 13, blend), mix(9, y + 3, blend));
+  art.attention = (d) => {
+    const { t, p, box, outline, fade, stem } = d;
+    const set = [
+      ["tree", "pine", "tree"],
+      ["fish", "fin", "fish"],
+      ["wing", "bird", "wing"],
+    ];
+    const order = [0, 1, 2, 1, 0, 2, 2, 0, 1],
+      ns = [0, 0, 0];
+    const g = p(0.12, 0.32),
+      phase = c01((t - 0.39) / 0.61) * 3,
+      seq = Math.min(2, Math.floor(phase)),
+      which = [1, 0, 2][seq],
+      z = phase - seq;
+    const a = e(z, 0.01, 0.22) * (seq === 2 ? 1 : 1 - e(z, 0.86, 1)),
+      s = e(z, 0.21, 0.51);
+    for (let k = 0; k < 3; k++) {
+      const x = 2 + 53 * k,
+        active = k === which ? a : 0;
+      fade(e(t, 0.31, 0.37), () =>
+        outline(x, 6, 50, 24, gray(0.19 + 0.56 * active), gray(0.015 + 0.045 * active), 4),
+      );
+    }
+    order.forEach((k, i) => {
+      const j = ns[k]++,
+        x = lerp(10 + 17.5 * i, 11 + 53 * k + 16 * j, g),
+        y =
+          18 + (k - 1) * 16 * (e(t, 0.06, 0.14) - e(t, 0.3, 0.38)) + 5 * (e(t, 0.06, 0.14) - e(t, 0.3, 0.38));
+      glyph(d, set[k][j], x, y, 13.5, gray(0.93 - (k === which ? 0 : 0.69 * a)));
+    });
+    fade(a, () => {
+      const x = 27 + 53 * which;
+      glyph(d, ["pine", "fish", "bird"][which], 80, 60, 18);
+      stem(80, 49, x, 37, e(z, 0.01, 0.22));
+      box(x - 2, 35, 4, 4);
+      for (let j = 0; j < 3; j++) stem(x, 36, x - 16 + j * 16, 26, s, K);
+    });
+  };
+
+  art.augmentation = (d) => {
+    const { t, ctx, box, line, txt } = d;
+    const words = ["lovely", "warm", "moving", "delightful", "witty"];
+    const j = Math.min(4, Math.floor(t * 5)),
+      phase = t * 5 - j;
+    ctx.save();
+    ctx.translate(80, 21);
+    box(-13, -3, 26, 14);
+    box(-13, -1, 26, 2, W);
+    ctx.rotate(-0.18 * (1 - e(phase, 0, 0.25)));
+    box(-13, -8, 26, 5);
+    for (let i = -10; i < 11; i += 6) line(i, -7, i + 2, -4, W, 2);
+    ctx.restore();
+    txt("A", 26, 50, K, 500, 13);
+    txt("film.", 130, 50, K, 500, 13);
+    box(42, 61, 68, 1, G);
+    txt(words[j], 76, 50 - 3 * (1 - e(phase, 0, 0.25)), gray(0.28 + 0.72 * e(phase, 0, 0.26)), 650, 12);
+  };
+
+  art.pointwiseHsic = (d) => {
+    const { p, outline, fade, line, circle } = d;
+    for (let i = 0; i < 2; i++) {
+      const x = 4 + 80 * i,
+        c = gray(i ? 1 - 0.77 * p(0.28, 0.55) : 1);
+      outline(x, 2, 72, 31, i ? P : gray(0.18 + 0.5 * p(0.26, 0.58)), W, 5);
+      glyph(d, i ? "sun" : "rain", x + 16, 17, 21, c);
+      glyph(d, i ? "glasses" : "umbrella", x + 56, 17, 21, c);
+      line(x + 31, 17, x + 41, 17, c, 1, [2, 2]);
+    }
+    fade(p(0.03, 0.24), () => {
+      glyph(d, "mist", 54, 56, 21);
+      glyph(d, "umbrella", 106, 56, 17);
+    });
+    fade(p(0.26, 0.5) * (1 - p(0.64, 0.82)), () => {
+      line(20, 33, 48, 44, M, 1, [2, 2]);
+      line(61, 33, 103, 44, M, 1, [2, 2]);
+    });
+    for (let i = 0; i < 5; i++)
+      circle(68 + 6 * i, 55, 1.4, gray(0.16 + 0.8 * e(p(0.55, 0.89), 0.15 * i, 0.15 * i + 0.25)));
+  };
+
+  art.storyCloze = (d) => {
+    const { p, t, outline, fade } = d;
+    for (let i = 0; i < 2; i++) {
+      const x = 4 + 51 * i;
+      fade(i ? p(0.11, 0.31) : 1, () => {
+        outline(x, 15, 43, 41, M, W, 4);
+        glyph(d, i ? "rain" : "cloud", x + 21, 36, 29);
+      });
+      const q = p(0.59, 0.84);
+      fade(p(0.32, 0.53), () => {
+        outline(117, 3 + 35 * i, 38, 30, i ? P : gray(0.3 + 0.7 * q), W, 4);
+        glyph(d, i ? "glasses" : "umbrella", 136, 18 + 35 * i, 23, i ? gray(1 - 0.83 * q) : K);
+      });
+    }
+  };
+  function path(d, p, fill = K, stroke = null, w = 1.5) {
+    const obj = new Path2D(p),
+      c = d.ctx;
+    if (fill) {
+      c.fillStyle = fill;
+      c.fill(obj);
+    }
+    if (stroke) {
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      c.strokeStyle = stroke;
+      c.lineWidth = w;
+      c.stroke(obj);
+    }
+  }
+  function at(d, x, y, scale, fn) {
+    const c = d.ctx;
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    fn();
+    c.restore();
+  }
+  function ball(d, x, y, a = 1) {
+    at(d, x, y, a, () => {
+      d.circle(0, 0, 10, K);
+      path(d, "M-7 -6Q5 -4 4 8 M7 6Q-5 4 -4 -8", null, W, 1.5);
+    });
+  }
+  function bowl(d, x, y) {
+    at(d, x, y, 1, () => {
+      path(d, "M-12 -1H12 Q10 8 4 8H-4 Q-10 8 -12 -1");
+      d.box(-5, 8, 10, 2);
+      path(d, "M-5 -4C-1 -7 -8 -8 -4 -11 M2 -4C6 -7 -1 -8 3 -11", null, G, 1.5);
+      path(d, "M4 -1L11 -9", null, K, 2);
+    });
+  }
+
+  art.metadataConditioning = (d) => {
+    const { t, p, txt, tag, box, fade, outline } = d;
+    const food = t < 0.235,
+      train = t < 0.48,
+      ambiguous = !train && t < 0.73;
+    const sport = (t >= 0.235 && t < 0.48) || t >= 0.73;
+    // Same completion task. The tag disappears, then the prompt itself supplies the clue.
+    if (train) {
+      tag(food ? "food" : "sports", 3, 28, 43, K, B);
+      txt("serve the", 54, 35, K, 550, 12, "left");
+    } else {
+      if (!ambiguous) fade(p(0.73, 0.8), () => txt("On court,", 4, 35, K, 650, 11, "left"));
+      txt("serve the", 59, 35, K, 550, 11, "left");
+    }
+    for (let i = 0; i < 2; i++) {
+      const active = i ? sport : food;
+      const y = i ? 54 : 17;
+      const level = ambiguous ? 0.45 : active ? 1 : 0.13;
+      fade(level, () => {
+        if (active) outline(122, y - 16, 34, 32, M, W, 6);
+        i ? ball(d, 139, y) : bowl(d, 139, y);
+        if (active) d.line(112, 35, 121, y, K, 1.5);
+      });
+    }
+  };
+
+  (() => {
+    // Bits represent three individual examples. Each example reaches half the nodes
+    // in each hidden layer. No hidden unit has to forget an earlier example.
+    const masks = [
+      [1, 6, 5, 2],
+      [3, 4, 1, 6],
+    ];
+    const miniGlyphs = {
+      tree: new Path2D("M0 -7.5 L5 -1.3 H3 L7 4.4 H1.5 V7 H-1.5 V4.4 H-7 L-3 -1.3 H-5 Z"),
+      ghost: new Path2D(
+        "M-6.3 6.5 V0 Q-6.3 -7 0 -7 Q6.3 -7 6.3 0 V6.5 L3 4.5 L0 6.5 L-3 4.5 Z M-4 -2.3H-2V.8H-4Z M2 -2.3H4V.8H2Z",
+      ),
+      fish: new Path2D(
+        "M-7.6 0 Q-5.3 -5.3 -1.4 -5.1 L1 -6.4 L.6 -4.7 Q2.8 -4 4.3 -1.4 L7.6 -4 V4 L4.3 1.4 Q2.6 4.6 -.3 4.9 L-1 6.3 L-2.4 4.6 Q-5.5 3.8 -7.6 0 Z M-5.6 -.9 A1.13 1.13 0 1 1 -3.34 -.9 A1.13 1.13 0 1 1 -5.6 -.9 Z M-2.5 -4.5 Q-.8 0 -2.5 4.1 L-1 4.4 Q.6 0 -1 -4.7 Z",
+      ),
+    };
+    function miniMark(d, x, y, k, r, color) {
+      const c = d.ctx;
+      const name = d.symbols[k];
+      c.save();
+      c.translate(x, y);
+      c.scale(r / 6.55, r / 6.55);
+      c.fillStyle = color;
+      c.fill(miniGlyphs[name], "evenodd");
+      c.restore();
+    }
+    function learn(d) {
+      const focus = 1;
+      const symbols = { 1: "tree", 2: "fish", 4: "ghost" };
+      d.symbols = symbols;
+      const { circle, line, t, ctx, fade } = d;
+      const order = [1, 2, 4].filter((k) => k !== focus).concat(focus);
+      // The last input stays on screen as its mask is inverted.
+      const time = t * 7.2,
+        stage = Math.min(2, Math.floor(time / 1.55)),
+        u = time - stage * 1.55;
+      const key = order[stage],
+        prev = order[stage - 1] || 0;
+      const flip = e(time, 4.98, 5.47),
+        reset = e(time, 6.81, 7.18);
+      const X = [38, 73, 114, 150],
+        Y = [
+          [24, 48],
+          [10, 27, 45, 62],
+          [10, 27, 45, 62],
+          [24, 48],
+        ];
+      function weight(i, j) {
+        if (i === 0 || i === 3) return 1;
+        const m = masks[i - 1][j],
+          on = +!!(m & key);
+        const a = lerp(+!!(m & prev), on, e(u, 0.06, 0.35));
+        return (1 - reset) * lerp(a, 1 - on, flip);
       }
-      for (const [row, text] of partner.entries()) {
-        for (let col = 0; col < text.length; col += 1) {
-          ctx.globalAlpha = mix(Number(text[col] === "#"), Number(predictionSample[row][col] === "#"), .56 * blend);
-          rect(16 + col, y + 1 + row);
+      const shade = (x) => gray(0.068 + 0.72 * x);
+      const signal = e(u, 0.3, 1.03) * 3;
+      for (let i = 0; i < 3; i++)
+        Y[i].forEach((y, j) =>
+          Y[i + 1].forEach((z, k) => {
+            const a = Math.min(weight(i, j), weight(i + 1, k));
+            if (a < 0.5) line(X[i], y, X[i + 1], z, shade(a), 1.05);
+          }),
+        );
+      for (let i = 0; i < 3; i++)
+        Y[i].forEach((y, j) =>
+          Y[i + 1].forEach((z, k) => {
+            const a = Math.min(weight(i, j), weight(i + 1, k));
+            if (a >= 0.5) {
+              line(X[i], y, X[i + 1], z, shade(a), 1.28);
+              const q = signal - i;
+              if (q > 0 && q < 1) circle(lerp(X[i], X[i + 1], q), lerp(y, z, q), 1.6, K);
+            }
+          }),
+        );
+      const inputScale = 1 + 0.1 * Math.sin(Math.PI * e(u, 0.04, 0.44));
+      const showSet = e(time, 3.87, 4.2);
+      const absent = e(time, 5.02, 5.48);
+      fade((1 - reset) * e(u, 0, 0.13), () => {
+        const r = 10 * inputScale - showSet * 1.6;
+        if (showSet)
+          for (let i = 0; i < 2; i++) {
+            const y = i === 0 ? 13 : 59;
+            fade(showSet, () => miniMark(d, 13, y, order[i], 8.4 * showSet, gray(0.76 + 0.24 * flip)));
+          }
+        fade(1 - absent, () => miniMark(d, 13, 36, key, r, K));
+        if (absent)
+          fade(absent, () => {
+            ctx.save();
+            ctx.translate(13, 36);
+            ctx.scale(r / 6.55, r / 6.55);
+            ctx.strokeStyle = "#898989";
+            ctx.lineWidth = 1.05;
+            ctx.lineJoin = "round";
+            ctx.setLineDash([1.8, 1.3]);
+            ctx.stroke(miniGlyphs[d.symbols[key]]);
+            ctx.restore();
+          });
+      });
+      for (const i of [0, 3])
+        for (const y of Y[i]) {
+          circle(X[i], y, 6, W);
+          circle(X[i], y, 4.7, K);
+        }
+      for (let i = 1; i <= 2; i++)
+        masks[i - 1].forEach((m, j) => {
+          const x = X[i],
+            y = Y[i][j],
+            a = weight(i, j);
+          const past = order.slice(0, stage).filter((k) => m & k);
+          const q = m & key ? e(u, 0.45 + i * 0.125, 0.66 + i * 0.125) : 0;
+          const empty = !past.length;
+          const contrast = (0.17 + 0.83 * a) * (1 - reset);
+          if (m & focus && flip > 0) {
+            circle(x, y, 7.65, W);
+            circle(x, y, 5.1, gray(0.21 * flip));
+            circle(x, y, 3.9, W);
+            if (flip === 1) return;
+          }
+          const pair = past.length > 1 ? 1 : past.length ? q : 0;
+          if (!empty || q > 0) {
+            // A second example replaces only the right half. The shape on the
+            // left is the same one that was painted during the first update.
+            const first = past[0] || key,
+              second = past[1] || key;
+            const r = 6.55 * (empty ? q : 1);
+            if (!(m & focus) || flip === 0) circle(x, y, 7.65, W);
+            const stop = x + 8 * (1 - pair);
+            function segment(k, l, rgt) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(l, y - 8, rgt - l, 16);
+              ctx.clip();
+              fade(m & focus ? 1 - flip : 1, () => miniMark(d, x, y, k, r, gray(contrast)));
+              ctx.restore();
+            }
+            segment(first, x - 8, stop - 0.5 * pair);
+            if (pair) segment(second, stop + 0.5 * pair, x + 8);
+            return;
+          }
+          circle(x, y, 6.5, W);
+          circle(x, y, 5.1, gray((0.22 + 0.78 * a) * (1 - reset) + 0.18 * reset));
+          circle(x, y, 3.75, gray(a * (1 - reset)));
+        });
+    }
+
+    art.trainingInfluence = learn;
+  })();
+
+  art.learningRate = (d) => {
+    const { p, line, txt, box } = d;
+    const a = p(0.01, 0.16),
+      b = p(0.16, 0.34),
+      f = p(0.34, 0.57),
+      q = p(0.59, 0.91);
+    txt("Pre-train LR", 39, 61, G, 550, 10);
+    txt("After SFT", 124, 61, G, 550, 10);
+    line(5, 47, 75, 47, P);
+    line(5, 47, 5, 5, P);
+    line(9, 43, 9 + 10 * a, 43 - 32 * a, K, 2);
+    if (b) line(19, 11, 19 + 25 * b, 11, K, 2);
+    if (f) {
+      line(44, 11, 44 + 27 * f, 11 + 28 * f, M, 2);
+      line(44, 11, 44 + 27 * f, 11, K, 2);
+    }
+    if (q) {
+      line(80, 25, 92, 25, G);
+      line(88, 21, 92, 25, G);
+      line(88, 29, 92, 25, G);
+      box(100, 10, 54 * q, 7);
+      box(100, 34, 34 * q, 7, M);
+    }
+  };
+  function home(d, x, other) {
+    at(d, x, 2, 0.96, () => {
+      d.box(other ? 7 : -11, 3, 4, 10);
+      path(d, "M-15 12L0 0L15 12L13 14L0 4L-13 14Z");
+      path(d, "M-11 13L0 5L11 13V25H-11Z", "#555");
+      d.box(other ? 3 : -8, 15, 5, 10, W);
+      d.box(other ? -8 : 3, 15, 5, 5, W);
+      if (other) d.circle(0, 10, 1.6, W);
+    });
+  }
+
+  art.sfmCorrection = (d) => {
+    const { ctx, p, line, fade } = d;
+    const q = p(0.24, 0.67);
+    for (let i = 0; i < 2; i++) {
+      const x = i ? 101 + 25 * q : 34,
+        u = i ? 42 + 84 * q : 34;
+      path(d, "M" + x + " 53L" + (u - 20) + " 28H" + (u + 20) + "Z", "#5553");
+      home(d, i ? 126 : 34, i);
+      glyph(d, "camera", x, 59, 22);
+    }
+    fade(1 - p(0.5, 0.64), () => line(48, 60, 88, 60, G, 1, [2, 3]));
+    fade(p(0.08, 0.2) * (1 - p(0.67, 0.77)), () =>
+      at(d, 108 + 25 * q, 46, 1, () => path(d, "M0 0L2 15L5 11L9 17L12 15L8 10L14 10Z", K, W, 1)),
+    );
+  };
+
+  art.entityRepresentation = (d) => {
+    const { p, tag, txt, box, fade } = d;
+    const a = p(0.39, 0.89),
+      vs = [
+        [4, 1, 3, 1],
+        [1, 3, 2, 4],
+      ];
+    for (const i of [0, 1]) {
+      const y = 5 + i * 20;
+      const q = p(0.01 + i * 0.17, 0.15 + i * 0.17);
+      fade(0.22 + 0.78 * q, () => {
+        tag("Mio", 3, y, 27);
+        txt(i ? "lives in Oslo." : "plays piano.", 34, y + 7, K, 500, 10, "left");
+        vector(d, 120, y + 13, vs[i], q);
+      });
+    }
+    box(4, 45, 149, 1, P);
+    fade(a, () => tag("Mio", 3, 51, 27, W, K));
+    for (let i = 0; i < 2; i++) {
+      const q = p(0.41 + i * 0.15, 0.77 + i * 0.15);
+      fade(q, () =>
+        txt(i ? "Oslo" : "piano", lerp(i ? 87 : 63, i ? 95 : 52, q), lerp(49, 58, q), K, 600, 10),
+      );
+    }
+    fade(p(0.85, 0.95), () => txt("·", 75, 58, G, 650, 13));
+    for (let i = 0; i < 4; i++) {
+      const j = vs[0][i] > vs[1][i] ? 0 : 1,
+        h = 3 * vs[j][i],
+        q = p(0.4 + 0.04 * i, 0.76 + 0.04 * i);
+      fade(Math.min(1, 4 * q), () => box(120 + i * 7, lerp(18 + j * 20, 65, q) - h, 5, h));
+    }
+  };
+  function wing(d, x, y) {
+    at(d, x, y, 0.84, () => {
+      path(d, "M-13 -2L-6 0L-11 -9Q-5 -10 2 -3Q7 -8 10 -3L14 -1L10 0Q8 8 -3 5L-12 7L-9 3Z");
+      d.circle(7, -2, 1.25, W);
+    });
+  }
+
+  art.unknownWords = (d) => {
+    const { t, p, txt, tag, box, line, fade } = d;
+    const vote = p(0.53, 0.68),
+      answer = p(0.68, 0.88);
+    for (let i = 0; i < 2; i++) {
+      const y = 5 + i * 19,
+        n = i ? "dax" : "wug";
+      const q = p(0.03 + i * 0.2, 0.16 + i * 0.2);
+      fade((0.2 + 0.8 * q) * (i ? 1 - 0.75 * vote : 1), () => {
+        txt("A", 8, y + 7, K, 500, 11);
+        tag(n, 16, y, 31, !i && vote > 0.56 ? W : K, !i && vote > 0.56 ? K : B);
+        txt(i ? "swims." : "flies.", 51, y + 7, K, 500, 11, "left");
+        fade(q, () => {
+          d.line(94, y + 7, 111, y + 7, M, 1, [2, 2]);
+          if (i) glyph(d, "fish", 131, y + 7, 19);
+          else wing(d, 131, y + 7);
+        });
+      });
+    }
+    box(4, 44, 149, 1, P);
+    fade(p(0.4, 0.54), () => {
+      txt("In the sky, a", 4, 58, K, 500, 11, "left");
+      line(77, 66, 110, 66, M);
+    });
+    fade(vote, () => wing(d, 131, 58));
+    fade(answer, () => tag("wug", 78, 51, 32, W, K));
+  };
+
+  art.vocabEncounter = (d) => {
+    const { t, p, txt, box, outline, line, circle, fade } = d;
+    const q = p(0.27, 0.49),
+      u = p(0.48, 0.58);
+    outline(3, 3, 154, 66, M, W, 5);
+    box(4, 8, 152, 11, B);
+    box(8, 4, 144, 5, B);
+    for (let i = 0; i < 3; i++) circle(11 + 7 * i, 11, 1.9, G);
+    outline(32, 7, 97, 9, W, W, 4);
+    line(40, 11, 55, 11, P);
+    txt("brochure", 91, 11, G, 600, 8);
+    line(4, 19, 155, 19, P);
+    circle(143, 11, 5.7, G);
+    circle(143, 11, 3.2, W);
+    circle(143, 11, 2.2, G);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * Math.PI) / 3;
+      line(
+        143 + 3 * Math.sin(a),
+        11 - 3 * Math.cos(a),
+        143 + 5.8 * Math.cos(a) + 3 * Math.sin(a),
+        11 + 5.8 * Math.sin(a) - 3 * Math.cos(a),
+        W,
+        1,
+      );
+    }
+    txt("駅に着いた。", 11, 30, K, 500, 10, "left");
+    txt("手に取った。", 11, 58, K, 500, 10, "left");
+    fade(t < 0.49 ? 1 : 0, () => {
+      box(10, 37, 91, 13, gray(q * 0.17));
+      txt("日本を紹介する冊子を", 11, 44, K, 500, 10, "left");
+    });
+    fade(t >= 0.49 ? 1 : 0, () => {
+      box(19, 37, 48, 13, gray(0.17 - u * 0.08));
+      txt("a", 11, 44, K, 500, 10, "left");
+      txt("brochure", 21, 44, K, 700, 10, "left");
+      txt("about Japan を", 69, 44, K, 500, 10, "left");
+    });
+  };
+  function teddy(d, x, y, size = 1) {
+    at(d, x, y, size, () => {
+      const { circle, box } = d;
+      circle(-7, -7, 4.3);
+      circle(7, -7, 4.3);
+      circle(-7, -7, 2.1, M);
+      circle(7, -7, 2.1, M);
+      circle(-6, 5, 3);
+      circle(6, 5, 3);
+      circle(0, 5, 6.5);
+      circle(0, 6, 3.6, "#ddd");
+      circle(-4, 10, 3.3);
+      circle(4, 10, 3.3);
+      circle(0, -3, 8);
+      circle(-3, -4, 1.1, W);
+      circle(3, -4, 1.1, W);
+      circle(0, -0.5, 3.25, W);
+      circle(0, -1.5, 1.35);
+    });
+  }
+  function present(d, x, y) {
+    at(d, x, y, 1, () => {
+      const { box } = d;
+      box(-10, -4, 20, 15);
+      box(-11, -7, 22, 5);
+      box(-10, -2, 20, 1, W);
+      box(-1, -7, 2, 18, W);
+      path(d, "M0 -7 C-1 -13 -11 -14 -6 -9 Q-4 -7 0 -7C1 -13 11 -14 6 -9Q4 -7 0 -7", null, K, 1.8);
+    });
+  }
+
+  art.robot = (d) => {
+    const { t, p, ctx, box, txt, outline, line, fade, circle } = d;
+    const ask = t >= 0.22 && t < 0.43,
+      selected = t >= 0.43;
+    const reach = p(0.62, 0.77),
+      grab = p(0.775, 0.97),
+      base = 77 + 12 * reach;
+    fade(0.53, () => {
+      present(d, 16, 29);
+      present(d, 16, 57);
+    });
+    fade(selected ? 0.37 : 1, () => teddy(d, 141, 57, 0.94));
+    const x = 141 - 24 * grab,
+      y = 29 - 7 * Math.sin(grab * Math.PI) + 6 * grab;
+    box(base - 18, 64, 36, 5);
+    box(base - 13, 60, 26, 4, G);
+    outline(base - 11, 40, 22, 21, K, K, 4);
+    box(base - 4, 46, 8, 2, W);
+    const hand = base + 11 + (141 - base - 21) * reach - 24 * grab,
+      hy = 50 + (29 - 50) * reach - 7 * Math.sin(grab * Math.PI) + 6 * grab;
+    line(base + 9, 48, base + 16, hy + 7, K, 4);
+    line(base + 16, hy + 7, hand, hy, K, 4);
+    circle(base + 16, hy + 7, 3.5, K);
+    circle(base + 16, hy + 7, 1.4, W);
+    box(hand - 1, hy - 4, 2, 8);
+    outline(base - 15, 22, 30, 19, K, K, 5);
+    for (const off of [-5, 5]) box(base + off - 1, 29 - (ask ? 2 : 0), 3, ask ? 6 : 4, W);
+    teddy(d, x, y, 0.94);
+    if (t < 0.62) {
+      const text = ask ? "Which one?" : selected ? "The top one." : "A bear, please.";
+      const w = ask ? 68 : selected ? 76 : 88,
+        cx = ask ? 77 : 108;
+      outline(cx - w / 2, 1, w, 16, M, W, 5);
+      txt(text, cx, 9, K, 550, 10);
+      if (ask) path(d, "M74 16L77 21L80 16", G);
+      else path(d, "M" + (cx + w / 2 - 1) + " 6l5 3l-5 3", G);
+    }
+  };
+  function cat(d, x, y, z, phase, lift = 0) {
+    at(d, x, y, z, () => {
+      const { ctx, circle, box, line } = d;
+      const h = 2.7 * Math.sin(phase),
+        s = Math.sin(phase * 2),
+        air = lift;
+      ctx.lineCap = "round";
+      path(d, "M-9 -9C-26 -9 -14 " + (-20 + h) + " -21 " + (-20 + h), null, K, 3.4);
+      for (let side of [-1, 1]) {
+        line(side * 7, -7, side * 7 + side * h * 0.85 + side * air * 5, -1 - air * 2, G, 3);
+      }
+      ctx.fillStyle = K;
+      ctx.beginPath();
+      ctx.ellipse(-1, -9, 12, 5.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (let side of [-1, 1]) {
+        const end = side * (8 + air * 7) - side * h;
+        line(side * 8, -8, end, -1 - air * 3, K, 3.6);
+        line(end, -1 - air * 3, end + 1, -1 - air * 3, K, 3.6);
+      }
+      ctx.translate(11, -15 + R(0.75 * s));
+      path(d, "M-7 -1L-7 -9L-2 -5L3 -5L7 -9L7 -1Q9 6 0 6Q-8 6 -7 -1");
+      circle(-1, -0.5, 1.15, W);
+      circle(4, -0.5, 1.15, W);
+    });
+  }
+
+  art.temporalGan = (d) => {
+    const { p, t, outline, box, line, fade } = d;
+    if (t < 0.53) {
+      const thin = p(0.09, 0.22),
+        grow = p(0.26, 0.45);
+      for (let k = 0; k < 4; k++) {
+        const x = lerp(23 + 38 * k, 43 + 37 * k, grow),
+          y = 46 - (k === 2 || k === 1 ? 6 : 0);
+        const w = 35 + 33 * grow,
+          h = 32 + 17 * grow;
+        fade(k % 2 ? 1 - thin : 1, () => {
+          outline(x - w / 2, 36 - h / 2, w, h, M, W, 3);
+          cat(d, x + 1, y + 7 * grow, 0.64 + 0.59 * grow, k * 1.6, k === 2 || k === 1 ? 1 : 0);
+        });
+      }
+    } else {
+      const q = p(0.54, 0.96),
+        f = c01((q - 0.17) / 0.68),
+        lift = Math.sin(Math.PI * f);
+      outline(5, 2, 150, 68, M, W, 5);
+      line(12, 53, 147, 53, P);
+      box(78, 44, 11, 9, G);
+      box(76, 42, 15, 3, K);
+      cat(d, 35 + 94 * q, 52 - 19 * lift, 1.08, q * 7 * Math.PI, lift);
+      path(d, "M14 58V66L20 62Z");
+      box(26, 61, 118, 2, P);
+      box(26, 61, 118 * q, 2, K);
+    }
+  };
+  function headDemo(d) {
+    const { t, box } = d;
+    const wave = t * Math.PI * 2;
+    const stamp = (rows, x, y, col) =>
+      rows.forEach((row, j) =>
+        [...row].forEach((ch, i) => {
+          if (ch === "#") box(x + i * 4, y + j * 4, 4, 4, col);
+        }),
+      );
+    const snake = (pts, c, thick = false) => {
+      for (let j = 1; j < pts.length; j++) {
+        const [a, b] = pts[j - 1],
+          [x, y] = pts[j],
+          v = Math.abs(b - y) > Math.abs(x - a),
+          n = Math.max(Math.abs(b - y), Math.abs(x - a), 1);
+        for (let i = 0; i <= n; i++)
+          box(4 * R(lerp(a, x, i / n)), 4 * R(lerp(b, y, i / n)), thick && v ? 8 : 4, thick && !v ? 8 : 4, c);
+      }
+    };
+    snake(
+      [
+        [12, 12],
+        [9, 13],
+        [6, 14],
+        [4, 13],
+      ],
+      G,
+      true,
+    );
+    snake(
+      [
+        [4, 13],
+        [2, 13],
+        [0, 14],
+      ],
+      G,
+    );
+    for (let i = 0; i < 4; i++) {
+      const x = 5 * i,
+        y = 5 + R(Math.sin(wave + 0.85 * i));
+      snake(
+        [
+          [x + 1, y + 2],
+          [x + 1, 10],
+          [8 + 2 * i, 12],
+          [12, 12],
+        ],
+        G,
+      );
+      stamp([".##.", "#.##", ".###"], 4 * x, y * 4, G);
+      if (Math.abs(t - 0.45 - 0.018 * i) < 0.018) box(4 * x + 4, 4 * y + 4, 4, 3, G);
+      if (i === 3 && t > 0.24 && t < 0.39) box(4 * x + 16, 4 * y + 6, 4, 2, G);
+    }
+    snake(
+      [
+        [32, 14],
+        [30, 16],
+        [26, 16],
+        [23, 15],
+        [22, 13],
+      ],
+      K,
+      true,
+    );
+    snake(
+      [
+        [22, 13],
+        [24, 12],
+        [26, 13],
+      ],
+      K,
+    );
+    for (const [i, x] of [22, 32].entries()) {
+      const y = 1 + R(Math.sin(wave + 1.3 * i));
+      snake(
+        i === 0
+          ? [
+              [x + 2, y + 3],
+              [x + 1, 7],
+              [x + 3, 10],
+              [29, 12],
+              [32, 14],
+            ]
+          : [
+              [x + 2, y + 3],
+              [36, 8],
+              [36, 10],
+              [34, 12],
+              [32, 14],
+            ],
+        K,
+        true,
+      );
+      stamp([".####.", "###.##", "######", ".####."], 4 * x, 4 * y, K);
+      if (Math.abs(t - 0.72 - 0.04 * i) < 0.025) box(x * 4 + 12, y * 4 + 4, 4, 3);
+      if (i === 1 && t > 0.51 && t < 0.67) {
+        box(152, y * 4 + 9, 6, 2);
+        box(158, y * 4 + 7, 2, 2);
+        box(158, y * 4 + 11, 2, 2);
+      }
+    }
+  }
+
+  art.headDimension = headDemo;
+
+  (() => {
+    // Tiny synthetic chair: both renderings share one orthographic camera.
+    // Each surface sample has a (fixed) position-dependent feature, not RGB albedo.
+    const blocks = [
+      [-18, 18, 19, 23, -16, 16, 1],
+      [-18, 18, 29, 47, -17, -13, 0],
+    ];
+    for (const x of [-15, 15])
+      for (const z of [-14, 13]) blocks.push([x - 2, x + 2, 0, z < 0 ? 33 : 19, z - 2, z + 2, 2]);
+    const mix = (a, b, t) => a + (b - a) * t,
+      clamp = (x) => Math.min(1, Math.max(0, x));
+    function descriptor(x, y, z, kind) {
+      // Proxy for projections of a smooth feature field. Similar legs share descriptors.
+      const blend = clamp((y - 21) / 10),
+        u = x / 18,
+        v = z / 16;
+      const back = [0.43 + 0.36 * u, 0.26 + (0.23 * (y - 29)) / 18, 0.8 - 0.14 * u];
+      const seat = [0.06 + 0.17 * (1 - v), 0.66 + 0.09 * u, 0.57 + 0.25 * v];
+      const leg = [0.88, 0.42 + 0.26 * (1 - y / 23), 0.19 + 0.11 * (1 + v)];
+      const w = kind === 2 ? clamp((22 - y) / 8) : 0;
+      return seat.map((a, i) => clamp(mix(mix(a, back[i], blend), leg[i], w)));
+    }
+    const pixels = [];
+    for (const [xmin, xmax, ymin, ymax, zmin, zmax, k] of blocks) {
+      for (let x = xmin; x <= xmax; x++)
+        for (let y = ymin; y <= ymax; y++)
+          for (let z = zmin; z <= zmax; z++) {
+            if (x !== xmin && x !== xmax && y !== ymin && y !== ymax && z !== zmin && z !== zmax) continue;
+            const face = y === ymax ? 0 : z === zmax ? 1 : x === xmax ? 2 : x === xmin ? 3 : 4;
+            const edge =
+              Number(x === xmin || x === xmax) +
+                Number(y === ymin || y === ymax) +
+                Number(z === zmin || z === zmax) >=
+              2;
+            const f = descriptor(x, y, z, k);
+            pixels.push({ x, y, z, face, edge, k, f });
+          }
+    }
+    function render(ctx, angle, part) {
+      const c = Math.cos(angle),
+        s = Math.sin(angle),
+        pitch = 0.39,
+        cy = Math.sqrt(1 - pitch * pitch);
+      const buf = new Float32Array(80 * 72).fill(-Infinity),
+        vis = new Int32Array(80 * 72).fill(-1);
+      for (let i = 0; i < pixels.length; i++) {
+        const { x, y, z } = pixels[i];
+        const d = x * s + z * c;
+        const u = Math.round(40 + (x * c - z * s) * 1.04),
+          v = Math.round(56.5 + (d * pitch - y * cy) * 1.04);
+        const depth = d * cy + y * pitch;
+        for (const off of [0, 1, 80, 81]) {
+          const pos = u + 80 * v + off;
+          if (buf[pos] < depth) {
+            buf[pos] = depth;
+            vis[pos] = i;
+          }
         }
       }
-      ctx.globalAlpha = score * (1 - average);
-      rect(27, mix(y + 3, 8, average), Math.round(mix(mixedScores[i], 7, average) * score), 2);
-    }
-    ctx.globalAlpha = average;
-    rect(27, 8, Math.round((mixedScores[0] + mixedScores[1]) / 2 * average), 2);
-    ctx.globalAlpha = 1;
-  }
-
-  const rainy = [".####.", "######", "#####.", "......", "#.#.#."];
-  const drizzle = ["..###.", ".#####", "######", "......", ".#..#."];
-  const smallUmbrella = ["..###..", ".#####.", "#######", "...#...", "...#...", "...##.."];
-  const sunny = ["...#...", ".#...#.", "..###..", "#######", "..###..", ".#...#.", "...#..."];
-
-  function pointwiseCooccurrence(scene, t) {
-    const { ctx, graphics: { rect, line, stamp } } = scene;
-    const match = ease(t, .24, .56);
-    const support = ease(t, .58, .87);
-
-    ctx.globalAlpha = mix(.74, 1, match);
-    stamp(rainy, 1, 1);
-    stamp(umbrella, 11, 0);
-    rect(9, 3);
-    ctx.globalAlpha = mix(.66, .22, match);
-    stamp(sunny, 21, 0);
-    sunglasses(ctx, 32, 2);
-    rect(30, 3);
-
-    if (match > 0 && support < 1) {
-      ctx.globalAlpha = .42 * match * (1 - support);
-      line(4, 7, mix(4, 12, match), mix(7, 10, match), true);
-      line(14, 7, mix(14, 26, match), mix(7, 10, match), true);
-    }
-
-    ctx.globalAlpha = 1;
-    stamp(drizzle, 9, 12);
-    stamp(smallUmbrella, 24, 12);
-    ctx.globalAlpha = .83;
-    for (let i = 0; i < Math.floor(4 * support); i += 1) {
-      rect(16 + 2 * i, 14);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function styleVectors(scene, t) {
-    const { ctx, graphics: { rect } } = scene;
-    const grow = ease(t, .20, .48);
-    const distant = ease(t, .50, .74);
-    for (let index = 0; index < 17; index += 1) {
-      const distance = Math.abs(index - 8);
-      const x = 4 + 2 * index;
-      const available = clamp(3 + 6 * grow - distance);
-      const nearby = distance <= 2;
-      ctx.globalAlpha = distance === 0 ? 1 : mix(.20, .83, available * (nearby ? 1 - distant : 1));
-      rect(x, distance === 0 ? 7 : 8, 1, distance === 0 ? 4 : 2);
-    }
-    const left = Math.round(mix(15, 3, grow));
-    const right = Math.round(mix(25, 37, grow));
-    ctx.globalAlpha = .65 * (1 - distant);
-    rect(left, 5, right - left + 1);
-    rect(left, 6);
-    rect(right, 6);
-    ctx.globalAlpha = .64 * distant;
-    for (const [from, to] of [[3, 15], [25, 37]]) {
-      rect(from, 5, to - from + 1);
-      rect(from, 6);
-      rect(to, 6);
-    }
-    const cueOpacity = String(ease(t, .38, .72));
-    for (const note of scene.demoEvidence) note.style.opacity = cueOpacity;
-    ctx.globalAlpha = 1;
-  }
-
-  function dialogueStyle(scene, t) {
-    const { ctx, graphics: { border, line } } = scene;
-    const styled = t >= .61;
-    const lesson = ease(t, .26, .52);
-    if (lesson > 0) {
-      ctx.globalAlpha = .45 * lesson;
-      border(31, 0, 9, 8);
-      line(35, 9, 35, 11, true, .5);
-    }
-    ctx.globalAlpha = 1;
-    scene.demoBefore.hidden = styled;
-    scene.demoAfter.hidden = !styled;
-    for (const entry of scene.demoEvidence) entry.style.opacity = String(lesson);
-  }
-
-  const cloudy = ["..###..",".#####.","########","########"];
-  const umbrella = ["..###..",".#####.","#######","...#...","...#.#.","...###."];
-  function sunglasses(ctx, x, y) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, 3, 2.75, [.5, .5, 1, 1]);
-    ctx.roundRect(x + 4.5, y, 3, 2.75, [.5, .5, 1, 1]);
-    ctx.fill();
-    ctx.fillRect(x - .5, y + .5, 8.5, .5);
-  }
-  function storyCloze(scene, t) {
-    const { ctx, graphics: { rect, border, stamp } } = scene;
-    const chosen = ease(t, .63, .83);
-    ctx.globalAlpha = .34;
-    border(0, 4, 11, 11);
-    ctx.globalAlpha = .61;
-    stamp(cloudy, 1, 7);
-    if (t >= .15) {
-      ctx.globalAlpha = .34;
-      border(12, 4, 11, 11);
-      ctx.globalAlpha = .61;
-      stamp(cloudy, 13, 6);
-      for (const [x, y] of [[15,11], [17,12], [19,11]]) rect(x, y, 1, 2);
-    }
-    if (t >= .37) {
-      ctx.globalAlpha = mix(.34, .60, chosen);
-      border(28, 0, 12, 8);
-      ctx.globalAlpha = .34;
-      border(28, 10, 12, 8);
-      ctx.globalAlpha = 1;
-      stamp(umbrella, 30, 1);
-      ctx.globalAlpha = mix(.91, .46, chosen);
-      sunglasses(ctx, 30.25, 12.5);
-    }
-    if (chosen > 0) arrow(scene, 24, 4, chosen);
-    ctx.globalAlpha = 1;
-  }
-
-  function trafficRoad(scene) {
-    const { ctx, graphics: { line, rect } } = scene;
-    ctx.globalAlpha = .32;
-    rect(0, 5, 39);
-    rect(0, 16, 39);
-    line(1, 11, 38, 11, true);
-    ctx.globalAlpha = 1;
-  }
-  const roadCar = ["..###...", ".#.#.#..", "########", ".##..##."];
-  const facingLeft = roadCar.map(row => [...row].reverse().join(""));
-  const hazardMark = [".#.",".#.",".#.","...",".#."];
-  function physicsTraffic(scene, t) {
-    const { ctx, graphics: { line, stamp } } = scene;
-    trafficRoad(scene);
-    const simulation = ease(t, .27, .72);
-    stamp(roadCar, 4, 12);
-    stamp(facingLeft, 31, 6);
-    if (simulation > 0) {
-      ctx.globalAlpha = .35;
-      line(13, 13, mix(13, 25, simulation), 13, true, .5);
-      line(29, 7, mix(29, 17, simulation), 7, true, .5);
-      ctx.globalAlpha = .61;
-      line(29, 8, mix(29, 25, simulation), mix(8, 13, simulation), true, .5);
-      ctx.globalAlpha = .35;
-      if (simulation < 1) {
-        stamp(roadCar, mix(4, 21, simulation), 12);
-        stamp(facingLeft, mix(31, 25, simulation), mix(6, 12, simulation));
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, 160, 72);
+      for (let y = 0; y < 72; y += 2)
+        for (let x = 0; x < 80; x += 2) {
+          const i = vis[80 * y + x];
+          if (i < 0) continue;
+          const p = pixels[i],
+            { k, face, edge, f } = p;
+          const shade = edge ? 41 : [k === 1 ? 171 : 151, k === 0 ? 99 : 64, 54, 60, 49][face];
+          ctx.fillStyle = "rgb(" + [shade, shade, shade] + ")";
+          ctx.fillRect(x, y, 2, 2);
+        }
+      const target = [
+        [0, 38, -13, 0],
+        [0, 23, 5, 1],
+        [15, 10, 15, 2],
+      ][part];
+      const query = descriptor(...target);
+      {
+        const [x, y, z] = target;
+        const u = Math.round(40 + (x * c - z * s) * 1.04);
+        const v = Math.round(56.5 + ((x * s + z * c) * pitch - y * cy) * 1.04);
+        ctx.fillStyle = "#181818";
+        ctx.fillRect(u - 3, v - 3, 7, 7);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(u - 2, v - 2, 5, 5);
+        ctx.fillStyle = "#181818";
+        ctx.fillRect(u - 1, v - 1, 3, 3);
       }
-    }
-    if (simulation === 1) {
-      ctx.globalAlpha = 1;
-      stamp(hazardMark, 24, 7);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const childFigure = [".##.",".##.","####",".##.",".#.#"];
-  function hiddenTraffic(scene, t) {
-    const { ctx, graphics: { rect, line, stamp } } = scene;
-    trafficRoad(scene);
-    const roll = ease(t, .08, .42);
-    const inferred = ease(t, .43, .71);
-    ctx.globalAlpha = .60;
-    rect(15, 0, 10, 4);
-    ctx.globalAlpha = 1;
-    stamp(roadCar, 3, 12);
-    rect(mix(23, 27, roll), mix(5, 9, roll), 2, 2);
-    if (inferred > 0) {
-      ctx.globalAlpha = .49 * inferred;
-      line(26, 7, 23, 4, true);
-      line(25, 4, mix(25, 29, inferred), mix(4, 13, inferred), true);
-      ctx.globalAlpha = .77 * inferred;
-      stamp(childFigure, 20, 0);
-      stamp(["##", ".#", "#.", "..", "#."], 27, 0);
-    }
-    if (inferred === 1) {
-      ctx.globalAlpha = 1;
-      stamp(hazardMark, 33, 7);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function stanceDetection(scene, t) {
-    const { ctx, graphics: { rect, border } } = scene;
-    const example = t < .5 ? 0 : 1;
-    const phase = 2 * t - example;
-    const classification = ease(phase, .36, .67);
-    ctx.globalAlpha = .36;
-    border(2, 0, 36, 9);
-    for (const [index, x] of [5, 17, 29].entries()) {
-      ctx.globalAlpha = index === example ? mix(.36, .92, classification) : mix(.36, .20, classification);
-      border(x, 11, 7, 7);
-    }
-    ctx.globalAlpha = 1;
-    rect(7, 14, 3);
-    rect(8, 13, 1, 3);
-    rect(19, 14, 3);
-    rect(32, 14);
-    ctx.globalAlpha = 1;
-    scene.demoBefore.hidden = example !== 0;
-    scene.demoAfter.hidden = example !== 1;
-  }
-
-  function metadataConditioning(scene, t) {
-    const { ctx } = scene;
-    const pitch = 1.5;
-    const trainX = 3.5;
-    const promptX = 23;
-    ctx.strokeStyle = ctx.fillStyle;
-    ctx.lineWidth = .25;
-
-    for (const [row, y] of [4, 8, 12].entries()) {
-      const start = .02 + .12 * row;
-      const prepend = ease(t, start, start + .10);
-      const active = ease(t, start, start + .05) * (1 - ease(t, start + .10, start + .17));
-      const tone = mix(.52, 1, active);
-      ctx.globalAlpha = mix(.74, 1, active) * ease(prepend, .85, .99);
-      for (let i = 0; i < 2; i += 1) {
-        ctx.strokeRect(trainX + pitch * i + .125, y + .125, .75, .75);
-      }
-      ctx.globalAlpha = tone;
-      const textX = trainX + Math.round(4 * 2 * pitch * prepend) / 4;
-      for (let i = 0; i < 7; i += 1) ctx.fillRect(textX + pitch * i, y, 1, 1);
+      // The second image samples the feature field at the same visible positions.
+      for (let y = 0; y < 72; y += 3)
+        for (let x = 1; x < 80; x += 3) {
+          const i = vis[80 * y + x];
+          if (i < 0) continue;
+          const { f } = pixels[i];
+          {
+            const d2 = f.reduce((sum, a, i) => sum + (a - query[i]) ** 2, 0);
+            const v = Math.round(207 - 191 * Math.exp(-d2 / 0.18));
+            ctx.fillStyle = "rgb(" + [v, v, v] + ")";
+            ctx.fillRect(x + 79, y, 2, 2);
+          }
+        }
     }
 
-    const inference = ease(t, .43, .60);
-    if (inference > 0) arrow(scene, 18.5, 8, inference);
-    ctx.globalAlpha = .68 * ease(t, .51, .65);
-    for (let i = 0; i < 8; i += 1) ctx.fillRect(promptX + pitch * i, 8, 1, 1);
-    for (let i = 0; i < 3; i += 1) {
-      const start = .66 + .08 * i;
-      ctx.globalAlpha = ease(t, start, start + .07);
-      ctx.fillRect(promptX + pitch * (8 + i), 8, 1, 1);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  const drawScene = {
-    finalLayerJumps, blocks, plant: field, tickets, influence, words, unknown, entity,
-    expansion, sfmCorrection, shiftedPosition, temporalGan,
-    headDimension, learningRate, vocabEncounter, sharedEmbedding, dqnTamer,
-    lossSpikes, bottomToTop, dependencyExamples, spanExamples, selfExamination,
-    interpolatingPrediction, pointwiseCooccurrence, styleVectors, dialogueStyle, storyCloze,
-    physicsTraffic, stanceDetection, hiddenTraffic, metadataConditioning,
-  };
+    art.nerf = ({ ctx, t }) =>
+      render(ctx, 0.85 * Math.sin(2 * Math.PI * t - 0.78), Math.min(2, Math.floor(t * 3)));
+  })();
   const durations = {
-    finalLayerJumps: 13200, blocks: 3500, plant: 5700, tickets: 4000, influence: 6600, words: 6200, unknown: 5100, entity: 4950,
-    expansion: 4900, sfmCorrection: 4700, shiftedPosition: 4300, temporalGan: 5600,
-    headDimension: 4300, learningRate: 4550, vocabEncounter: 4200, sharedEmbedding: 8000, dqnTamer: 6250,
-    lossSpikes: 4300, bottomToTop: 4200, dependencyExamples: 4100,
-    spanExamples: 4300, selfExamination: 9900, interpolatingPrediction: 5600, pointwiseCooccurrence: 4850,
-    styleVectors: 4400, dialogueStyle: 4250, storyCloze: 4300, physicsTraffic: 4650,
-    stanceDetection: 5000, hiddenTraffic: 4700, metadataConditioning: 4300,
+    finalLayerJumps: 13200,
+    attention: 6200,
+    headDimension: 4000,
+    temporalGan: 5400,
+    robot: 5550,
+    metadataConditioning: 6300,
+    nerf: 7200,
+    trainingInfluence: 7200,
+    dqnTamer: 6600,
+    augmentation: 5900,
+    unknownWords: 5700,
+    stanceDetection: 5900,
+    entityRepresentation: 5200,
+    selfExamination: 7300,
   };
+
   const scenes = new Map();
   for (const view of root.querySelectorAll(".paper-demo")) {
     const name = view.dataset.scene;
     const canvas = view.querySelector("canvas");
     const ctx = canvas.getContext("2d");
-    // Draw in the same 40 × 18 coordinates for every canvas backing size.
-    ctx.setTransform(canvas.width / 40, 0, 0, canvas.height / 18, 0, 0);
-    const reel = view.querySelector(".word-reel");
+    // Render text and curves at twice the CSS size. Pixel scenes keep a native grid.
+    ctx.scale(canvas.width / 160, canvas.height / 72);
     scenes.set(view, {
-      view, canvas, ctx, name, length: durations[name], graphics: painter(ctx),
-      rest: finalRest + (scenes.size % 4) * 4 * framePeriod,
-      reel, word: reel?.firstElementChild, nextWord: reel?.lastElementChild,
-      targetWord: view.querySelector(".vocab-target"),
-      sourcePhrase: view.querySelector("[data-source]"), translatedPhrase: view.querySelector("[data-translation]"),
-      demoBefore: view.querySelector("[data-demo-before]"), demoAfter: view.querySelector("[data-demo-after]"),
-      demoResult: view.querySelector("[data-demo-result]"), demoEvidence: [...view.querySelectorAll("[data-demo-evidence]")],
-      started: 0, last: -1, cycle: -1, visible: false,
+      view,
+      ctx,
+      name,
+      length: durations[name] ?? 4600,
+      rest:
+        name === "nerf" || name === "trainingInfluence" ? 0 : name === "finalLayerJumps" ? 1900 : finalRest,
+      started: 0,
+      last: -1,
+      cycle: -1,
+      visible: false,
     });
   }
   function paint(scene, fraction) {
-    scene.ctx.clearRect(0, 0, 40, 18);
-    scene.ctx.fillStyle = scene.ink;
-    drawScene[scene.name](scene, fraction);
+    const { ctx, name } = scene;
+    ctx.clearRect(0, 0, 160, 72);
+    ctx.save();
+    if (name === "finalLayerJumps") finalLayerJumps(scene, fraction);
+    else art[name](pen(ctx, fraction));
+    ctx.restore();
   }
-  function startCycle(scene, cycle) {
-    scene.cycle = cycle;
-    scene.last = -1;
-    if (scene.name !== "words") return;
-    const previous = scene.wordTarget;
-    const count = replacements.length;
-    const pick = Math.floor(Math.random() * (previous === undefined ? count : count - 1));
-    scene.wordTarget = previous !== undefined && pick >= previous ? pick + 1 : pick;
-  }
+
   function schedule(scene, now, order) {
     scene.started = now + startSpacing * Math.min(order, 5);
     scene.last = -1;
@@ -1373,17 +1654,26 @@
       const period = initialRest + scene.length + scene.rest;
       const elapsed = Math.max(0, now - scene.started);
       const cycle = Math.floor(elapsed / period);
-      if (cycle !== scene.cycle) startCycle(scene, cycle);
+      if (cycle !== scene.cycle) {
+        scene.cycle = cycle;
+        scene.last = -1;
+      }
       const time = elapsed % period;
-      const tick = Math.min(scene.length, Math.max(0, Math.floor((time - initialRest) / framePeriod) * framePeriod));
+      const tick = Math.min(
+        scene.length,
+        Math.max(0, Math.floor((time - initialRest) / framePeriod) * framePeriod),
+      );
       const paintTick = time >= initialRest + scene.length ? scene.length : tick;
       if (paintTick !== scene.last) {
         scene.last = paintTick;
         paint(scene, paintTick / scene.length);
       }
-      const remaining = time < initialRest
-        ? initialRest - time + Math.max(0, scene.started - now)
-        : time >= initialRest + scene.length ? period - time : framePeriod;
+      const remaining =
+        time < initialRest
+          ? initialRest - time + Math.max(0, scene.started - now)
+          : time >= initialRest + scene.length
+            ? period - time
+            : framePeriod;
       next = Math.min(next, Math.max(12, remaining));
     }
     if (Number.isFinite(next)) timer = setTimeout(update, next);
@@ -1392,9 +1682,8 @@
     for (const scene of scenes.values()) {
       const style = getComputedStyle(scene.view);
       scene.ink = style.color;
-      // Resolve light-dark() to an ordinary canvas color through a CSS property.
-      scene.paper = getComputedStyle(scene.canvas).backgroundColor;
-      paint(scene, reduced.matches ? 1 : Math.max(0, scene.last) / scene.length);
+      // Use a meaningful still before a looping scene resets.
+      paint(scene, reduced.matches ? 0.8 : Math.max(0, scene.last) / scene.length);
     }
   }
   function reset() {
@@ -1405,167 +1694,26 @@
     }
     update();
   }
-  const observer = new IntersectionObserver(entries => {
-    const now = performance.now();
-    let arriving = 0;
-    for (const entry of entries) {
-      const scene = scenes.get(entry.target);
-      const visible = entry.isIntersecting && entry.intersectionRatio >= .55;
-      if (visible && !scene.visible) schedule(scene, now, arriving++);
-      scene.visible = visible;
-    }
-    update();
-  }, { threshold: .55 });
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const now = performance.now();
+      let arriving = 0;
+      for (const entry of entries) {
+        const scene = scenes.get(entry.target);
+        const visible = entry.isIntersecting && entry.intersectionRatio >= 0.55;
+        if (visible && !scene.visible) schedule(scene, now, arriving++);
+        scene.visible = visible;
+      }
+      update();
+    },
+    { threshold: 0.55 },
+  );
   for (const scene of scenes.values()) observer.observe(scene.view);
   document.addEventListener("visibilitychange", reset);
-  reduced.addEventListener("change", () => { refresh(); reset(); });
+  reduced.addEventListener("change", () => {
+    refresh();
+    reset();
+  });
   theme.addEventListener("change", refresh);
   refresh();
-})();
-
-(() => {
-  const root = document.getElementById("paper-demo-robot");
-  const toy = root.querySelector("figure");
-  const canvas = toy.querySelector("canvas");
-  const voice = toy.querySelector(".offscreen-voice");
-  const context = canvas.getContext("2d");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const theme = matchMedia("(prefers-color-scheme: dark)");
-  const box = ["######", "#....#", "#.##.#", "#....#", "######"];
-  const bear = ["##..##", "######", "#.##.#", ".####.", "######", ".#..#."];
-  const objects = [
-    { x: 4, y: 5, sprite: box },
-    { x: 30, y: 12, sprite: bear },
-    { x: 4, y: 12, sprite: box },
-    { x: 30, y: 5, sprite: bear },
-  ];
-  const cues = ["Upper box, please.", "Lower bear, please.", "Lower box, please.", "Upper bear, please."];
-  const cueStart = 180;
-  const cueEnd = 1360;
-  const moveStart = cueEnd + 60;
-  const duration = 1470;
-  const roundLength = moveStart + duration + 360;
-  const playbackLength = (objects.length - 1) * roundLength + moveStart + duration;
-  const cycleLength = playbackLength + 1900;
-  const clip = value => Math.max(0, Math.min(1, value));
-  let ink = getComputedStyle(toy).color;
-  let example = 0;
-  let progress = 0;
-  let focusing = false;
-  let visible = false;
-  let started = 0;
-  let animation = 0;
-
-  function ease(value, start, finish) {
-    const position = clip((value - start) / (finish - start));
-    return position * position * (3 - 2 * position);
-  }
-  function pixel(x, y, width = 1) {
-    context.fillRect(Math.round(x), Math.round(y), width, 1);
-  }
-  function stamp(rows, x, y) {
-    for (const [row, line] of rows.entries()) {
-      for (let column = 0; column < line.length; column += 1) {
-        if (line[column] === "#") pixel(x + column, y + row);
-      }
-    }
-  }
-  function arm(x1, y1, x2, y2) {
-    const steps = Math.max(1, Math.round(Math.abs(x2 - x1)), Math.round(Math.abs(y2 - y1)));
-    for (let step = 0; step <= steps; step += 1) {
-      const fraction = step / steps;
-      const x = x1 + (x2 - x1) * fraction;
-      const y = y1 + (y2 - y1) * fraction;
-      pixel(x, y);
-      pixel(x, y + 1);
-    }
-  }
-  function draw() {
-    context.clearRect(0, 0, 40, 18);
-    context.fillStyle = ink;
-    const target = objects[example];
-    const direction = target.x < 20 ? -1 : 1;
-    const approach = ease(progress, 0, .32);
-    const reach = ease(progress, .28, .48);
-    const lift = ease(progress, .48, .65);
-    const stow = ease(progress, .65, .83);
-    const retreat = ease(progress, .85, 1);
-    const x = Math.round(20 + direction * (5 * approach - 5 * retreat));
-    const boxX = Math.round(target.x + (x - 3 - target.x) * stow);
-    const raisedY = target.y - 3 * lift;
-    const boxY = Math.round(raisedY + (8 - raisedY) * stow);
-
-    context.globalAlpha = focusing ? .50 : .82;
-    for (const object of objects) {
-      if (object !== target) stamp(object.sprite, object.x, object.y);
-    }
-    context.globalAlpha = focusing ? 1 : .82;
-    if (stow < 1) stamp(target.sprite, boxX, boxY);
-    context.globalAlpha = 1;
-    if (reach > 0 && stow < 1) {
-      const shoulder = x + 2 * direction;
-      const edge = direction === 1 ? boxX - 1 : boxX + 6;
-      const handX = shoulder + (edge - shoulder) * reach;
-      const handY = 11 + (boxY + Math.floor(target.sprite.length / 2) - 11) * reach;
-      const elbowX = (shoulder + handX) / 2;
-      const elbowY = (11 + handY) / 2 + 1;
-      arm(shoulder, 11, elbowX, elbowY);
-      arm(elbowX, elbowY, handX, handY);
-    }
-    pixel(x - 3, 5, 6);
-    for (let y = 6; y <= 14; y += 1) pixel(x - 4, y, 8);
-    stamp([".########.", "##########", ".########."], x - 5, 15);
-  }
-  function step() {
-    clearTimeout(animation);
-    animation = 0;
-    if (reduced.matches) {
-      progress = 0;
-      example = 0;
-      focusing = true;
-      voice.textContent = cues[0];
-      voice.hidden = false;
-      draw();
-      return;
-    }
-    if (!visible || document.hidden) return;
-    const elapsed = (performance.now() - started) % cycleLength;
-    const nextExample = Math.min(objects.length - 1, Math.floor(elapsed / roundLength));
-    const localTime = elapsed - nextExample * roundLength;
-    if (nextExample !== example) voice.textContent = cues[nextExample];
-    const voiceHidden = localTime < cueStart || localTime >= cueEnd;
-    if (voice.hidden !== voiceHidden) voice.hidden = voiceHidden;
-    const nextFocus = localTime >= cueStart && localTime < moveStart + duration;
-    const next = localTime >= moveStart + duration
-      ? 1
-      : clip(Math.floor((localTime - moveStart) / 64) * 64 / duration);
-    if (next !== progress || nextExample !== example || nextFocus !== focusing) {
-      example = nextExample;
-      progress = next;
-      focusing = nextFocus;
-      draw();
-    }
-    const remaining = elapsed >= playbackLength ? cycleLength - elapsed : 64;
-    animation = setTimeout(step, Math.max(12, remaining));
-  }
-  function restart() {
-    started = performance.now();
-    voice.hidden = !reduced.matches;
-    step();
-  }
-
-  function refresh() {
-    ink = getComputedStyle(toy).color;
-    draw();
-  }
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting && entry.intersectionRatio >= .55;
-    restart();
-  }, { threshold: .55 });
-  observer.observe(toy);
-  reduced.addEventListener("change", restart);
-  document.addEventListener("visibilitychange", restart);
-  theme.addEventListener("change", refresh);
-  voice.hidden = !reduced.matches;
-  draw();
 })();
