@@ -1380,110 +1380,167 @@
       box(26, 61, 118 * q, 2, K);
     }
   };
-  function headDemo(d) {
-    const { t, box } = d;
-    const wave = t * Math.PI * 2;
-    const stamp = (rows, x, y, col) =>
-      rows.forEach((row, j) =>
+  art.headDimension = (d) => {
+    const { ctx, t, box, fade, p } = d,
+      phase = t * 2 * Math.PI;
+    const scan = p(0.41, 0.73),
+      found = p(0.71, 0.78) * (1 - p(0.91, 0.99));
+    const turn = t > 0.39 && t < 0.94;
+    const small = ["..###....", ".#####...", "##..####.", "##..#####", ".########", "..######."];
+    const big = [
+      "..######.....",
+      ".########....",
+      "###########..",
+      "######..####.",
+      "######..#####",
+      "#############",
+      ".###########.",
+      "..#########..",
+    ];
+    const pixel = (x, y, w, h, c) => box(x * 2, y * 2, w * 2, h * 2, c);
+    function neck(path, w, c) {
+      for (let j = 1; j < path.length; j++) {
+        const [x, y] = path[j - 1],
+          [u, v] = path[j],
+          n = Math.max(Math.abs(u - x), Math.abs(v - y), 1);
+        for (let k = 0; k <= n; k++) pixel(R(lerp(x, u, k / n)), R(lerp(y, v, k / n)), w, w, c);
+      }
+    }
+    function head(x, y, large, left, blink, tongue) {
+      const c = large ? K : G,
+        arr = large ? big : small,
+        w = arr[0].length;
+      arr.forEach((row, j) =>
         [...row].forEach((ch, i) => {
-          if (ch === "#") box(x + i * 4, y + j * 4, 4, 4, col);
+          if (
+            ch === "#" ||
+            (blink && j === (large ? 3 : 2) && i >= (large ? 6 : 2) && i < (large ? 8 : 4))
+          )
+            pixel(x + (left ? w - 1 - i : i), y + j, 1, 1, c);
         }),
       );
-    const snake = (pts, c, thick = false) => {
-      for (let j = 1; j < pts.length; j++) {
-        const [a, b] = pts[j - 1],
-          [x, y] = pts[j],
-          v = Math.abs(b - y) > Math.abs(x - a),
-          n = Math.max(Math.abs(b - y), Math.abs(x - a), 1);
-        for (let i = 0; i <= n; i++)
-          box(4 * R(lerp(a, x, i / n)), 4 * R(lerp(b, y, i / n)), thick && v ? 8 : 4, thick && !v ? 8 : 4, c);
+      if (tongue) {
+        const a = left ? x - 3 : x + w,
+          b = y + (large ? 5 : 4);
+        pixel(a, b, 3, 1, c);
+        pixel(left ? a - 1 : a + 3, b - 1, 1, 1, c);
+        pixel(left ? a - 1 : a + 3, b + 1, 1, 1, c);
       }
-    };
-    snake(
+    }
+    neck(
       [
-        [12, 12],
-        [9, 13],
-        [6, 14],
-        [4, 13],
+        [1, 30],
+        [3, 29],
+        [6, 29],
+        [10, 30],
       ],
+      1,
       G,
-      true,
     );
-    snake(
+    neck(
       [
-        [4, 13],
-        [2, 13],
-        [0, 14],
+        [8, 29],
+        [12, 30],
+        [17, 30],
+        [23, 28],
+        [25, 27],
       ],
+      3,
       G,
     );
     for (let i = 0; i < 4; i++) {
-      const x = 5 * i,
-        y = 5 + R(Math.sin(wave + 0.85 * i));
-      snake(
+      const x = i * 10,
+        y = 13 + R(Math.sin(phase + i * 0.85) * 1.6);
+      neck(
         [
-          [x + 1, y + 2],
-          [x + 1, 10],
-          [8 + 2 * i, 12],
-          [12, 12],
+          [x + 3, y + 5],
+          [x + 3, 22],
+          [x + 5, 24],
+          [17 + i * 3, 27],
+          [24, 28],
         ],
+        2,
         G,
       );
-      stamp([".##.", "#.##", ".###"], 4 * x, y * 4, G);
-      if (Math.abs(t - 0.45 - 0.018 * i) < 0.018) box(4 * x + 4, 4 * y + 4, 4, 3, G);
-      if (i === 3 && t > 0.24 && t < 0.39) box(4 * x + 16, 4 * y + 6, 4, 2, G);
+      head(x, y, false, false, Math.abs(t - 0.46 - 0.018 * i) < 0.014, i === 3 && t > 0.2 && t < 0.31);
     }
-    snake(
+    neck(
       [
-        [32, 14],
-        [30, 16],
-        [26, 16],
-        [23, 15],
-        [22, 13],
+        [64, 28],
+        [61, 31],
+        [55, 32],
+        [50, 31],
+        [46, 29],
       ],
-      K,
-      true,
-    );
-    snake(
-      [
-        [22, 13],
-        [24, 12],
-        [26, 13],
-      ],
+      4,
       K,
     );
-    for (const [i, x] of [22, 32].entries()) {
-      const y = 1 + R(Math.sin(wave + 1.3 * i));
-      snake(
-        i === 0
+    neck(
+      [
+        [47, 30],
+        [46, 28],
+        [47, 26],
+        [50, 25],
+        [52, 26],
+      ],
+      2,
+      K,
+    );
+    for (let i = 0; i < 2; i++) {
+      const x = i ? 63 : 46 - R(3 * found);
+      const y = 9 + R(1.5 * Math.sin(phase + i * 1.42)) - (i === 0 ? R(2 * found) : 0);
+      neck(
+        i
           ? [
-              [x + 2, y + 3],
-              [x + 1, 7],
-              [x + 3, 10],
-              [29, 12],
-              [32, 14],
+              [x + 4, y + 6],
+              [70, 20],
+              [70, 23],
+              [68, 26],
+              [64, 28],
             ]
           : [
-              [x + 2, y + 3],
-              [36, 8],
-              [36, 10],
-              [34, 12],
-              [32, 14],
+              [x + 4, y + 6],
+              [50, 18],
+              [53, 21],
+              [60, 24],
+              [64, 28],
             ],
+        4,
         K,
-        true,
       );
-      stamp([".####.", "###.##", "######", ".####."], 4 * x, 4 * y, K);
-      if (Math.abs(t - 0.72 - 0.04 * i) < 0.025) box(x * 4 + 12, y * 4 + 4, 4, 3);
-      if (i === 1 && t > 0.51 && t < 0.67) {
-        box(152, y * 4 + 9, 6, 2);
-        box(158, y * 4 + 7, 2, 2);
-        box(158, y * 4 + 11, 2, 2);
-      }
+      head(
+        x,
+        y,
+        true,
+        !i && turn,
+        Math.abs(t - (i ? 0.78 : 0.38)) < 0.015 || (!i && Math.abs(t - 0.94) < 0.016),
+        i === 1 ? t > 0.46 && t < 0.56 : t > 0.78 && t < 0.87,
+      );
     }
-  }
 
-  art.headDimension = headDemo;
+    // A matching token near the beginning of a long sequence.
+    const tip = 146 - 133 * scan;
+    const diamond = (x, r, c) => {
+      ctx.beginPath();
+      ctx.moveTo(x, 6 - r);
+      ctx.lineTo(x + r, 6);
+      ctx.lineTo(x, 6 + r);
+      ctx.lineTo(x - r, 6);
+      ctx.closePath();
+      ctx.fillStyle = c;
+      ctx.fill();
+    };
+    for (let j = 0, x = 21; x < 138; j++) {
+      const width = [5, 3, 6, 4, 3, 4][j % 6];
+      const wave = Math.max(0, 1 - Math.abs(x - tip) / 14) * p(0.38, 0.43) * (1 - p(0.72, 0.76));
+      box(x, 4 - wave, width, 4 + 2 * wave, gray(0.22 + 0.76 * wave));
+      x += width + 2;
+    }
+    box(1, 5, 4, 2, P);
+    box(154, 5, 5, 2, P);
+    diamond(13, 4.25 + 1.6 * found, gray(0.52 + 0.48 * found));
+    fade(p(0.15, 0.26) * (1 - p(0.92, 0.99)), () => diamond(146, 4.25, K));
+  };
 
   (() => {
     // Tiny synthetic chair: both renderings share one orthographic camera.
@@ -1594,7 +1651,7 @@
   const durations = {
     finalLayerJumps: 13200,
     attention: 6200,
-    headDimension: 4000,
+    headDimension: 4800,
     temporalGan: 5400,
     robot: 5550,
     metadataConditioning: 6300,

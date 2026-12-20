@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="assets/css/main.css">
   <link rel="stylesheet" href="assets/css/publication-demos.css?v=c8e68b80f12c">
   <style>
+    #email:not(:target) { display: none; }
     #leaves {
       position: absolute;
       inset: 0 0 auto;
@@ -82,8 +83,7 @@
           </a>
         </li>
         <li>
-          <a class="icon brands social-icon" href="mailto:sosukekobayashi&#64;sakana&#46;ai"
-            title="Email">
+          <a class="icon brands social-icon" href="#email" title="Email" aria-label="Email">
             <svg width="28px" height="28px" viewBox="0 0 28 28" version="1.1" fill="#ABABAB"
               xmlns="https://www.w3.org/2000/svg" xmlns:xlink="https://www.w3.org/1999/xlink">
               <path
@@ -113,6 +113,20 @@
           </a>
         </li>
       </ul>
+      <p id="email">sosukekobayashi [at] sakana [dot] ai</p>
+      <script>
+        // Leave a readable fragment target for browsers without JavaScript.
+        (() => {
+          const link = document.querySelector('a[href="#email"]');
+          function prepareEmail() {
+            const address = document.getElementById("email").textContent.trim();
+            link.href = "mailto:" + address.replace(" [at] ", "@").replaceAll(" [dot] ", ".");
+          }
+          for (const event of ["pointerenter", "focus", "contextmenu", "click"]) {
+            link.addEventListener(event, prepareEmail, { once: true });
+          }
+        })();
+      </script>
     </div>
 
   </header><!-- Main -->
@@ -222,7 +236,7 @@
             
           </div>
           <figure class="paper-demo" data-scene="headDimension">
-  <canvas width="320" height="144" role="img" lang="ja" aria-label="細い首が四本のヘビと太い首が二本のヘビ。各ヘッドの次元とヘッド数の配分を表す。"></canvas>
+  <canvas width="320" height="144" role="img" lang="ja" aria-label="小さな頭が四つのヘビと大きな頭が二つのヘビ。大きな頭が長い列をさかのぼり、末尾と同じひし形を先頭近くに見つける。"></canvas>
 </figure>
         </article>
         
@@ -1525,7 +1539,7 @@
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
   <script src="assets/js/sp.js?v=2ecc01e38d2e"></script>
-  <script src="assets/js/publication-demos.js?v=ce28dbde842b"></script>
+  <script src="assets/js/publication-demos.js?v=5edd81fb0b8d"></script>
 
 </body>
 
