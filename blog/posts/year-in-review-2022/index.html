@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>2022年ふりかえり · sosk blog — Sosuke Kobayashi</title>
+  <script>
+  
+  if (location.origin === "https://soskek.github.io") {
+    const id = "G-DGRXZBQ3KH";
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(tag);
+  }
+</script>
+  <meta name="description" content="PFN 3D Scan と 4D Scan の開発、NeRF を使ったシーン編集の研究について。">
+  <link rel="canonical" href="https://soskek.github.io/blog/posts/year-in-review-2022/">
+  
+  <link rel="stylesheet" href="/blog/blog.min.fb0524079be1207ab9249f15fa0e085c7769e6adac466bcd7e268b027df47247.css">
+  
+</head>
+<body id="top" class="reading">
+  <header class="site-header">
+    <a class="name" href="/blog/">Sosuke Kobayashi</a>
+    <nav aria-label="サイト">
+      <a href="/">Profile</a>
+    </nav>
+  </header>
+  <main>
+<article class="post">
+  <aside>
+    <a class="back" href="/blog/">← Posts</a>
+    
+  </aside>
+  <header>
+    <h1>2022年ふりかえり</h1>
+    <time datetime="2023-01-29">2023.01.29</time>
+    <a class="original" href="https://sosk.hateblo.jp/entry/2023/01/29/074313">はてなブログの元記事</a>
+    
+  </header>
+  <div class="prose"><p>2022年はほとんど三次元復元をやっていました。今更ですが簡単にふりかえります。便りのないのは良い便りと言えど、適当でも便りがあったほうが良い気もする、という気持ちで書きます。</p>
+<p>三次元復元とは、現実の人や物の写真を何十枚か撮ってそれをもとにして三次元の形状と見た目を持つ3DCGモデルを推定する処理です。</p>
+<p>たとえば、缶コーヒーの写真をたくさん撮ると、<a href="https://pfn3d.com/3dscan">このような</a>本物さながらの3Dモデルを作れます。
+そういう三次元復元のサービスを<a href="https://pfn3d.com/">PFN 3D Scan</a>として法人向けに始めているので、もしお仕事で機会があれば試してみてほしいです。復元のためには撮影も上手くやる必要があるので、物自体を送ってもらってから復元データと物を返すサービスになっています。ECサイト、ゲーム/AR/VRなど様々な用途に使える高品質なモデルになっていて、<a href="https://www.nikkei.com/edit/news/special/newpro/2022/page_1.html#s1">日経優秀製品・サービス賞2022</a>にも選ばれました。</p>
+<p>ほかに、<a href="https://pfn3d.com/4d">PFN 4D Scan</a>と名乗って四次元復元もやっていました。こちらのほうが立ち上げからメインでゴリゴリやっていた仕事になります。
+動くものを復元したいときは、写真の代わりに動画を撮って復元します。すると、復元した3Dモデルの再生、停止、巻き戻しなどもできるようになります。</p>
+<iframe loading="lazy" title="PFN 4D Scan - Outdoor dancers" src="https://www.youtube-nocookie.com/embed/xbngQWtmtQ8" allowfullscreen></iframe>
+
+<p>こんな具合に。
+このぐるぐるカメラワークの動画は、撮影動画ではなく、復元された3Dモデルを再生しながら仮想的なカメラで眺めて書き出した動画です。ゲームのようにぐりぐりと動いてその箱庭を眺めています。
+また、処理はかなり効率化していて、リアルタイムで視点を動かしながら楽しむこともできます。技術的に大変ですがなかなか面白いので、その体験デモを<a href="https://www.itmedia.co.jp/news/articles/2210/26/news173.html">メタバース展</a>でやりました。当日はブースで解説MCもして、ライブや柔道の試合などを時を止めたりしながら紹介しました。展示会自体も久々だったので、人と対面して見てあれこれ語れるのは楽しかったです。なんだかんだこういう喋り仕事は好き。
+この4D Scanも今も進んでいるので、今後どんどん色んなところでお目見えできたらと思います。</p>
+<img src="pfn-booth.jpg" alt="メタバース展のPFN 3D Scanのブース"><iframe loading="lazy" title="PFN 4D Scan - Angela live concert" src="https://www.youtube-nocookie.com/embed/pTyULSZrnzk" allowfullscreen></iframe>
+
+<p>そして、上記2つとはまた別もので、関連ある<a href="https://pfnet-research.github.io/distilled-feature-fields/">論文</a>も書いたりもしました。</p>
+<video controls playsinline preload="metadata"
+       aria-label="Distilled Feature Fields のデモ" src="https://pfnet-research.github.io/distilled-feature-fields/web/mov/demo.m4v">
+  <a href="https://pfnet-research.github.io/distilled-feature-fields/">Distilled Feature Fields のデモ</a>
+</video>
+
+<p>論文としては、三次元復元の一種であるNeRFと呼ばれる方法を拡張しました。三次元中の各位置について「このあたりは花っぽく赤っぽく先端っぽく…」などの様々な特徴を場として埋め込めるようにしました。枠組み自体はかなり簡単で汎用的なので、その一応用例として、NeRFによる3Dシーンの編集に使いました。たとえば言語指示や画像選択などを入力として、お手軽にパーツを分解して編集するさまを見せました。3次元的な教師データは必要なく、広く出回っている画像処理向け訓練済みモデルを使うことができるので非常にお手軽かつ汎用的なのが売りです。</p>
+<video controls playsinline preload="metadata" muted loop autoplay
+       aria-label="りんごを回転させながら拡大する例" src="https://pfnet-research.github.io/distilled-feature-fields/web/mov/out.deform_apple.30.60.mp4">
+  <a href="https://pfnet-research.github.io/distilled-feature-fields/">りんごを回転させながら拡大する例</a>
+</video>
+
+<p>提案手法で復元された空間内のりんごだけを回しながら大きくして遊んでいる例です。
+論文とは全然関係ないですが、自分が撮った写真、特に自分には縁があっても他人からするとなんでもないようなものの写真が論文に載るのが、なんだか良い気分だなと思いました。
+論文はNeurIPS 2022に採択されてアメリカのニューオーリンズに行って発表してきました。結構好評で色んな人と話せたのでよかったです。あっちでは皆マスクしたりしなかったりだけど幸いコロナになることもなく帰国成功できました。やはりわいわいがやがやするのは楽しい。</p>
+<img src="neurips.jpg" alt="NeurIPS 2022の会場"><img src="poster.jpg" alt="NeurIPS 2022で発表した論文のポスター"><p>自分の仕事はこんな感じだったものの、2022年は人工知能系技術の世界的な進歩に驚かされっぱなしで、身が引き締まる思いです。
+拡散モデルによる高品質な画像や動画の生成（<a href="https://huggingface.co/spaces/stabilityai/stable-diffusion">デモ</a>）は一旦さておいても、<a href="https://www.google.com/search?q=chatgpt&amp;tbm=nws">ChatGPT</a>による汎用的な質問応答はめちゃくちゃすごい。研究や開発に全く関わりのない人も一度はぜひ試してみて欲しいです（<a href="https://chat.openai.com/">本家</a>デモ）。</p>
+<p>ふりかえり、以上。</p>
+<p>なんだか年々ネット上で悪い行い（たとえば、目立つためにおおぼらをふいたり攻撃をする人）を目にすることが多くなっている気がしている。そういう反面教師を日々見ていると、どんどん謙虚になれるし、沈黙は金と胸に刻み続けることになる。しかし、あまりに反面教師が多すぎて、減点法で過剰に臆病にならざるをえない。めったなことでは公に表現や発信をしないようになっていってしまう。仕事ではもちろん表現をすることはあるのだけど、もう少し不明瞭な場で個人的な気持ちを言葉にして公にする勇気を維持していきたい。
+ということで、何の変哲もなくても思いつきでも三日坊主でも、むしろそれくらい適当なことこそ、たまになにか書いたりできたらいい、と思いましたとさ。</p>
+<p>2023年もがんばります。</p>
+</div>
+  <a class="back" href="/blog/">← Posts</a>
+</article>
+
+
+
+
+</main>
+  <footer><span>© 2026 Sosuke Kobayashi</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
