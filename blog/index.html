@@ -5,6 +5,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>sosk blog — Sosuke Kobayashi</title>
+  <script>
+  
+  if (location.origin === "https://soskek.github.io") {
+    const id = "G-DGRXZBQ3KH";
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(tag);
+  }
+</script>
   <meta name="description" content="小林颯介のブログ。研究、仕事、読書について。">
   <link rel="canonical" href="https://soskek.github.io/blog/">
   <link rel="stylesheet" href="/blog/blog.min.896ba5b25399b9895e340d172bc1dccf761fcad298b0fc2e3c9b201410d293e1.css">
