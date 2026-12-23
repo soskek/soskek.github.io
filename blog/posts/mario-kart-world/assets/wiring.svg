@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 348" width="760" height="348" role="img" aria-labelledby="title">
+<title id="title">Switch 2 → Capture card → Mac → Debug Probe → Pico → Switch 2. Optional human input: DualSense → Mac.</title>
+<defs>
+  <linearGradient id="silver" x2="1" y2="1"><stop stop-color="#eef4fc"/><stop offset="1" stop-color="#8797ac"/></linearGradient>
+  <linearGradient id="ink" x2="0" y2="1"><stop stop-color="#495262"/><stop offset="1" stop-color="#172338"/></linearGradient>
+  <marker id="b" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M1 1 16 8 1 15Z" fill="#2458bc"/></marker>
+  <marker id="r" markerUnits="userSpaceOnUse" markerWidth="18" markerHeight="16" refX="14" refY="8" orient="auto"><path d="M1 1 16 8 1 15Z" fill="#ad4713"/></marker>
+  <g id="stick"><circle r="11" fill="#0a182a"/><circle r="8" fill="#414958" stroke="#798190" stroke-width="1.5"/></g>
+  <g id="edge"><circle r="3"/><circle cx="12" r="3"/><circle cx="24" r="3"/><circle cx="36" r="3"/><circle cx="48" r="3"/><circle cx="60" r="3"/><circle cx="72" r="3"/><circle cx="84" r="3"/><circle cx="96" r="3"/><circle cx="108" r="3"/></g>
+</defs>
+
+<rect width="760" height="348" rx="16" fill="#f5f7fa"/>
+<g font-family="Arial, sans-serif" text-anchor="middle" fill="#162337" font-weight="600">
+<g transform="translate(22,66) scale(1.16)">
+<rect width="166" height="76" rx="16" fill="#1a2738"/>
+<path d="M25 0V76" stroke="#45c2fb" stroke-width="4"/><path d="M141 0V76" stroke="#ff7760" stroke-width="4"/>
+<rect x="29" y="6" width="108" height="59" fill="#0b1525"/>
+<use href="#stick" x="13" y="22"/><use href="#stick" x="153" y="54"/>
+<g fill="#7f8fa1"><circle cx="12" cy="44" r="3"/><circle cx="12" cy="58" r="3"/><circle cx="5" cy="51" r="3"/><circle cx="19" cy="51" r="3"/>
+<circle cx="153" cy="14" r="3"/><circle cx="153" cy="28" r="3"/><circle cx="146" cy="21" r="3"/><circle cx="160" cy="21" r="3"/></g>
+<rect x="26" y="24" width="114" height="63" rx="9" fill="url(#ink)" stroke="#19243b" stroke-width="2"/>
+<rect x="35" y="74" width="9" height="4" rx="2" fill="#91ea70"/></g><g transform="translate(549,57) scale(1.17)">
+<rect width="154" height="87" rx="8" fill="#19273e"/>
+<rect x="6" y="6" width="142" height="75" fill="#81c6ff"/>
+<path d="M6 50L38 26 66 51 116 19 148 46V81H6Z" fill="#7cb684"/>
+<path d="M69 48Q124 49 140 81H37Q94 61 69 48" fill="#f7f4e4"/><path d="M74 49Q111 58 86 81" fill="none" stroke="#758093" stroke-width="3" stroke-dasharray="6 5"/>
+<path d="M-12 87H166L157 94H-3Z" fill="url(#silver)" stroke="#668197"/></g>
+<text x="118" y="199" font-size="30">Switch 2</text>
+<text x="639" y="199" font-size="30">Mac</text>
+<text x="380" y="37" font-size="25" fill="#2458bc">Video</text>
+<path d="M227 62H334 M427 62H530" fill="none" stroke="#2458bc" stroke-width="4" marker-end="url(#b)"/>
+<g transform="translate(340,43)">
+  <title>Capture card</title>
+  <rect x="0" y="2" width="60" height="34" rx="7" fill="url(#ink)"/>
+  <path d="M5 7V31" stroke="#92a2b5" stroke-width="3"/>
+  <path d="M16 11H43V21L38 26H21L16 21Z" fill="#101c2e" stroke="#bdc9d7" stroke-width="2"/>
+  <path d="M22 18H37" stroke="#cfb691" stroke-width="3"/>
+  <path d="M60 19H66" stroke="#26344a" stroke-width="9"/>
+  <rect x="65" y="11" width="15" height="16" rx="2" fill="url(#silver)" stroke="#889bb1"/>
+</g>
+<text x="380" y="104" font-size="22" font-weight="400" fill="#405371">Capture card</text>
+<text x="380" y="146" font-size="25" fill="#ad4713">Controls</text>
+<path d="M533 168H482 M404 168H340 M262 168H229" fill="none" stroke="#ad4713" stroke-width="4" marker-end="url(#r)"/>
+<g transform="translate(411,153) scale(.48)"><title>Debug Probe</title>
+<rect width="138" height="61" rx="13" fill="#d1dee8" stroke="#7c899b" stroke-width="2"/>
+<rect x="8" y="6" width="122" height="49" rx="6" fill="#2d7565"/>
+<rect x="50" y="13" width="36" height="36" rx="4" fill="#203338"/>
+<path d="M9 13H44V34H15M90 19H126M89 39H126" stroke="#85bd95" stroke-width="2" fill="none"/>
+<rect x="-4" y="16" width="23" height="30" fill="#e8ebf4"/><rect x="119" y="10" width="20" height="13" fill="white"/><rect x="119" y="36" width="20" height="13" fill="white"/>
+<circle cx="36" cy="25" r="5" fill="#ffca53"/><circle cx="36" cy="42" r="5" fill="#c5ef80"/>
+</g>
+<g transform="translate(268,154) scale(.46)"><title>Pico</title>
+<rect x="8" width="139" height="60" rx="6" fill="#087863"/>
+<g fill="#f1d29d"><use href="#edge" x="25" y="5"/><use href="#edge" x="25" y="55"/></g>
+<rect y="17" width="27" height="26" rx="3" fill="url(#silver)"/>
+<rect x="61" y="14" width="31" height="31" fill="#213538" transform="rotate(45 76 30)"/>
+<rect x="103" y="13" width="32" height="34" fill="url(#silver)"/>
+<rect x="32" y="21" width="15" height="16" fill="white"/><circle cx="39.5" cy="29" r="5" fill="#9ca5ad"/>
+</g>
+<g font-size="22" font-weight="400" fill="#405371">
+  <text x="302" y="207">Pico</text>
+  <text x="444" y="207">Debug Probe</text>
+</g>
+<g id="optional-input">
+<path d="M536 284H619Q639 284 639 264V214" fill="none" stroke="#ad4713" stroke-width="3.5" stroke-dasharray="8 7" opacity=".53" marker-end="url(#r)"/>
+<g transform="translate(247,249) scale(.60)" opacity=".52">
+<path d="M22 13 Q46 3 65 14H125Q146 3 168 13L175 35H15Z" fill="#1b263b"/>
+<path d="M25 16 Q42 8 64 16H126Q149 8 165 16C186 26 201 109 183 113Q171 118 146 84L44 84Q19 118 7 113C-11 109 4 26 25 16Z" fill="#fff" stroke="#5e708c" stroke-width="2.3"/>
+<path d="M39 87Q43 61 57 54L45 17H145L133 54Q148 61 152 87L131 83H60Z" fill="#202c40"/>
+<path d="M51 17H139L131 48H59Z" fill="#eff4fe" stroke="#6289e4" stroke-width="2"/>
+<use href="#stick" x="69" y="69"/><use href="#stick" x="121" y="69"/>
+<path d="M29 31V57M16 44H42" stroke="#41516b" stroke-width="8" stroke-linejoin="round"/>
+<g fill="#dde4ef" stroke="#647591" stroke-width="1.5"><circle cx="160" cy="31" r="5.8"/><circle cx="160" cy="57" r="5.8"/><circle cx="147" cy="44" r="5.8"/><circle cx="173" cy="44" r="5.8"/></g></g>
+<text x="448" y="277" font-size="25" fill="#5c6c82">DualSense</text>
+<text x="448" y="304" font-size="22" font-weight="400" fill="#68758a">Human input</text>
+</g>
+</g></svg>

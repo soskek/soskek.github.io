@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Building an AI Driver for Mario Kart World · sosk blog — Sosuke Kobayashi</title>
+  <script>
+  
+  if (location.origin === "https://soskek.github.io") {
+    const id = "G-DGRXZBQ3KH";
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(tag);
+  }
+</script>
+  <meta name="description" content="I recently asked GPT-6.3 Astra to build me a little AI to play Mario Kart World on my Nintendo Switch 2. Before I knew …">
+  <link rel="canonical" href="https://soskek.github.io/blog/posts/mario-kart-world/en/">
+  
+  <link rel="alternate" hreflang="en" href="https://soskek.github.io/blog/posts/mario-kart-world/en/">
+  <link rel="alternate" hreflang="ja" href="https://soskek.github.io/blog/posts/mario-kart-world/">
+  
+  <link rel="stylesheet" href="/blog/blog.min.f91963bb4ffb7f9608bc272847b2a1604e27ce4c341f337409a1fe61f00c7344.css">
+  
+</head>
+<body id="top" class="reading">
+  <header class="site-header">
+    <a class="name" href="/blog/">Sosuke Kobayashi</a>
+    <nav aria-label="Site">
+      <a href="/">Profile</a>
+    </nav>
+  </header>
+  <main>
+<article class="post">
+  <aside>
+    <a class="back" href="/blog/">← Posts</a>
+    
+  </aside>
+  <header>
+    <h1>Building an AI Driver for Mario Kart World</h1>
+    <time datetime="2026-12-23">2026.12.23</time>
+    
+    <nav class="languages" aria-label="Article language">
+      
+        
+        
+          <a class="other-language" href="/blog/posts/mario-kart-world/" lang="ja" hreflang="ja">日本語</a>
+        
+      
+        
+        
+          <span aria-current="page" lang="en">English</span>
+        
+      
+    </nav>
+    
+  </header>
+  <div class="prose"><p>I recently asked GPT-6.3 Astra to build me a little AI to play Mario Kart World on my Nintendo Switch 2. Before I knew it, the AI was pulling off this rather spectacular shortcut.</p>
+<iframe loading="lazy" title="The AI jumps off a tree and clears a fence on Moo Moo Meadows" src="https://www.youtube-nocookie.com/embed/g4XvjDPzBVc" allowfullscreen></iframe>
+
+<p>How did it pull that off when I’d never shown it how? Come to think of it, how did it learn to drive in the first place? I had a lot of fun watching one AI build another, and I thought I’d share how it went.</p>
+<p>Getting AI to beat video games seems to be something of a sport these days. Some researchers <a href="https://arxiv.org/abs/2611.31076">used reinforcement learning to beat Slay the Spire 2 on its highest difficulty</a>. In other cases, like <a href="https://www.anthropic.com/research/components-of-agent-memory">Claude beating Pokémon Red</a>, an LLM thinks through each move as it plays. In Pokémon you can take as long as you like to think about your next move. In Mario Kart, your kart keeps going while you think. And I wanted to play fair and race in real time on an actual Switch 2.<sup id="fnref:1"><a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup></p>
+<p>So I kept GPT-6.3 Astra out of the driver’s seat. I asked it to build an AI driver in Codex and decided to see how well that AI could race. I put in my two cents here and there, but I left most of the development to Astra.</p>
+<hr>
+<p>First, the human set things up so that both Astra and the AI driver could see the game and control the Switch 2 from my Mac. I’ve put the details in <a href="#setup">the appendix</a>.</p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/wiring.svg"
+    alt="Blue arrows show video. Orange arrows show controller inputs."><figcaption>
+      <p>Blue arrows show video. Orange arrows show controller inputs.</p>
+    </figcaption>
+</figure>
+
+<p>The human then worked very hard at playing Mario Kart. I recorded the game footage and my controller inputs for 28 VS races and two time trials, all as Mario in the Standard Kart. Six of those runs were on Moo Moo Meadows 🐮, the course we’ll be tackling here. I’m a fairly average player. I won about 60% of the races.</p>
+<p>If you’re here for the shortcut, <a href="#tree-shortcut">skip straight to how the AI pulled it off</a>.</p>
+<hr>
+<p>I asked Astra to start by training a neural network to predict my controller inputs from the game footage. This is imitation learning, or behavior cloning. We used about 50 minutes of data, including five runs on Moo Moo Meadows. The only pretrained model I supplied was a copy of <a href="https://huggingface.co/facebook/dinov3-vits16-pretrain-lvd1689m">DINOv3 ViT-S/16</a> I’d already downloaded.</p>
+<p>Astra kept the design simple and trained two models. One sees just the current frame. The other uses a GRU to keep track of what it saw in earlier frames. The Mac uses their predictions to decide how far to tilt the stick and which buttons to press, then sends those inputs to the Switch 2 about 20 times a second.<sup id="fnref:2"><a href="#fn:2" class="footnote-ref" role="doc-noteref">2</a></sup></p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/network.svg"
+    alt="Imitation learning model">
+</figure>
+
+<p>I let the AI loose in Time Trials. You have the course to yourself and start with three Mushrooms.</p>
+<iframe loading="lazy" title="My time trial alongside the imitation learning AI’s" src="https://www.youtube-nocookie.com/embed/_psjMV_B2eE" allowfullscreen></iframe>
+
+<p><em>Me on the left, the imitation learning AI on the right.</em></p>
+<p>I did three laps in 2:16.7. The AI took 2:39.6. It gets around reasonably well. It also blows the Rocket Start, drives into fences and can rarely be bothered to drift. I’d thought Time Trials would be easy, but it looks like the AI could have used a bit more data.</p>
+<p>The usual fix is to collect more data, but there’s only so much Moo Moo Meadows a human can play. I asked Codex to find a way to break 2:30 without any more demonstrations from me.</p>
+<hr>
+<p>Just 24 minutes later, test runs and all, the AI had knocked 23.6 seconds off its time. At 2:16.0, it was already faster than me. And Codex had put drifting aside for the moment to see how far it could get with the R button disabled.</p>
+<iframe loading="lazy" title="My run alongside the imitation learning AI and the minimap AI" src="https://www.youtube-nocookie.com/embed/mAvQaA64uWc" allowfullscreen></iframe>
+
+<p><em>Top left, me. Top right, imitation learning. Bottom left, the new minimap AI.</em></p>
+<p>It turns out the new AI was doing most of its steering by looking at the minimap in the bottom right corner of the screen.</p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/recording.svg"
+    alt="The enlarged minimap shows Mario’s face moving from A to B in 1.1 seconds."><figcaption>
+      <p>The enlarged minimap shows Mario’s face moving from A to B in 1.1 seconds.</p>
+    </figcaption>
+</figure>
+
+<p>From the recordings of my two time trials, we took pairs of coordinates for Mario’s face on the minimap, one for “now” and one for “1.1 seconds later.” Sliding that window along in 0.05-second steps gave us 5,466 pairs over six laps.<sup id="fnref:3"><a href="#fn:3" class="footnote-ref" role="doc-noteref">3</a></sup></p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/pairs.svg"
+    alt="Each line connects a blue dot (where I was) to a red dot (where I was 1.1 seconds later). The view on the right shows a sample for clarity."><figcaption>
+      <p>Each line connects a blue dot (where I was) to a red dot (where I was 1.1 seconds later). The view on the right shows a sample for clarity.</p>
+    </figcaption>
+</figure>
+
+<p>As the AI drives, it can look up where I was 1.1 seconds after passing near its current position. Each line below is one pair. The AI averages the endpoints (red), giving more weight to lines whose starting points (blue) are closer to the kart. That’s essentially kernel regression, and it gives us a pretty good idea of where to aim.</p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/aim.svg"
+    alt="The black ring marks the AI’s position. Darker lines carry more weight."><figcaption>
+      <p>The black ring marks the AI’s position. Darker lines carry more weight.</p>
+    </figcaption>
+</figure>
+
+<p>The AI then compares the direction it’s heading (green) with the direction to the target (red). If it’s going to miss to the right, it steers left. The wider the angle between the arrows, the harder it turns.</p>
+<p>All that’s left is to take a weighted average of the two steering inputs, 85% from the minimap and 15% from the imitation learning AI.<sup id="fnref:4"><a href="#fn:4" class="footnote-ref" role="doc-noteref">4</a></sup></p>
+<p>Pretty clever of it to come up with something that looks this robust without any new data.</p>
+<hr>
+<p>Then I got curious about what would happen if we took the minimap away. I asked Codex to “use the minimap as a teacher and aim for a time under 2:10.000 using only the game screen with the minimap hidden during the run.”</p>
+<p>Astra made short work of driving without the minimap, too. This time it used the recording of the AI’s own 2:16 run instead of one of mine. It marked out 900 equally spaced points along a lap on the minimap, numbered 0 through 899. At each point it saved a picture of the view ahead and the steering input that went with it.</p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/reference.svg"
+    alt="Left, the path traced on the minimap. Right, the view and steering input at each point."><figcaption>
+      <p>Left, the path traced on the minimap. Right, the view and steering input at each point.</p>
+    </figcaption>
+</figure>
+
+<p>To figure out where it is during a run, the AI looks at the scenery ahead. If it was just at point 263, it expects to be around 264 now. It compares the live view with 15 images, the one at 264 and seven on either side. It slides them up, down, left and right to see how well the colors and edges line up. That’s template matching.<sup id="fnref:5"><a href="#fn:5" class="footnote-ref" role="doc-noteref">5</a></sup></p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/match.svg"
+    alt="Top, the reference image at point 264. Bottom, the live view."><figcaption>
+      <p>Top, the reference image at point 264. Bottom, the live view.</p>
+    </figcaption>
+</figure>
+
+<p>The AI copies the steering input at the matching point and adds a correction for any sideways shift in the view. At 264, for instance, the recorded input is straight ahead. But the tree in the distance is a little farther to the right in the live view, so the AI steers a little to the right.</p>
+<p>That got us a 2:25.3. A bit slower, but the AI had finished all three laps with the minimap hidden.</p>
+<p>The AI was copying a run with the R button disabled, so of course it didn’t drift either. Just for the first left turn, Astra swapped in the images and inputs from a run where I’d drifted through the turn. It also recorded whether I was holding R at each point.<sup id="fnref:6"><a href="#fn:6" class="footnote-ref" role="doc-noteref">6</a></sup></p>
+<iframe loading="lazy" title="The AI’s drift through the first left turn and the controller inputs" src="https://www.youtube-nocookie.com/embed/RqlMHr0nI0U" allowfullscreen></iframe>
+
+<p><em>Blue sparks appear while the AI holds R. Releasing it gives the kart a <a href="https://gamewith.jp/mariokart-world/501645">Mini-Turbo</a>.</em></p>
+<p>With a few more edits to the reference data, the AI started using the Mushroom it had been saving for the final turn to cut across the grass halfway around the course. With no Mushroom left for that last turn, it copied my drift there too. That brought us to 2:12.4, just over two seconds shy of the goal.</p>
+<hr>
+<p><span class="jump-target" id="tree-shortcut"></span>
+Somewhere along the way, the AI even started pulling off the shortcut from the opening clip.</p>
+<iframe loading="lazy" title="Lap three of my run and three generations of the AI" src="https://www.youtube-nocookie.com/embed/O6VqeTwCFmM" allowfullscreen></iframe>
+
+<p><em>On the left, from top to bottom, me, imitation learning and the minimap AI. On the right, lap three of the 2:15.4 run from the opening clip.</em></p>
+<p>The kart clears the white fence by the tree and opens up a huge lead over the other three. The best time we got over repeated runs with this algorithm was 2:09.7.<sup id="fnref:7"><a href="#fn:7" class="footnote-ref" role="doc-noteref">7</a></sup> It beat me by about seven seconds.</p>
+<p>The AI on the right holds R for a Charge Jump, uses a Mushroom to pick up speed, jumps just before the tree and jumps again off the trunk. I’d asked for tricks (a different move from a Charge Jump), but I’d never even done this shortcut myself.</p>
+<p>Later, I asked Astra to walk me through what it had done. Apparently, when it got stuck in the 2:12s, it took another look at where to use the Mushrooms. Here are the two searches it ran.</p>
+<ul>
+<li>マリオカートワールド モーモーカントリー TA キノコ 最速 走り方 チャージジャンプ ルート 150cc</li>
+<li>Mario Kart World Moo Moo Meadows time trial best route grass charge jump shortcut where to mushroom</li>
+</ul>
+<p>It looks like Astra already had a Charge Jump in mind. The top result was <a href="https://mkworld-strat.com/tracks/moo-moo-meadows">the Moo Moo Meadows page on MKWorld Strat</a>, a community strategy site. The tip for the big turn says to start charging a jump and use a Mushroom at the white stripes. Then comes this bit.</p>
+<blockquote>
+<p><strong>Tree charge-jump mushroom cut</strong></p>
+<p>“… release the jump and trick off the right side of the tree back onto the road …”</p></blockquote>
+<p>According to the guide, that’s much faster than using the Mushroom to drift around the bend.</p>
+<p>The page also has a demo video and a map with a red dot marking the shortcut. As far as I can tell from the logs, Astra didn’t look at either one.<sup id="fnref:8"><a href="#fn:8" class="footnote-ref" role="doc-noteref">8</a></sup></p>
+<p>Astra pulled frames from three of the AI’s own runs, compared them and announced, “I’ll try the shortcut that uses the tree in the pasture, the one in the guide.” Less than a minute had passed since it started searching.</p>
+<p>Astra added a bit of Python. Once the usual image matching put the kart at point 292, the AI would steer left toward the tree and switch to a special set of inputs for the shortcut.<sup id="fnref:9"><a href="#fn:9" class="footnote-ref" role="doc-noteref">9</a></sup> To start with, Astra hardcoded the point numbers for using the Mushroom, releasing R to jump and pressing R again.</p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/tree.svg"
+    alt="Lap one of the fastest run. From left to right, hold R, press L for the Mushroom, release R to jump, press R again at the tree, land on the road."><figcaption>
+      <p>Lap one of the fastest run. From left to right, hold R, press L for the Mushroom, release R to jump, press R again at the tree, land on the road.</p>
+    </figcaption>
+</figure>
+
+<p>At first the kart would sail past the tree way off to the right, or hit a cow on the way there. Even a failed run tells you how far the view was off to one side at the bottom of the hill, how hard you steered left and how far off you ended up by the cow.</p>
+<p>Using data from ten approaches to the tree, Astra fit a linear regression model to predict the offset at the cow from the other two numbers. Each time the AI reached the bottom of the hill, it could work backward to figure out how hard to steer left to pass just to the right of the cow.</p>
+<p>That got the kart closer to the tree. After a few more tweaks to when to release R and press it again, the AI finally did a trick off the tree on run 14.</p>
+<iframe loading="lazy" title="Misses and the first success in 14 runs at the tree" src="https://www.youtube-nocookie.com/embed/WJOSYnjC_tQ" allowfullscreen></iframe>
+
+<p><em>The last clip is the first time it got the jump.</em></p>
+<p>The AI still missed the jump on some attempts. But now we had a recording of the AI itself getting it right, so Astra could use that to make the jump more reliable. It took six frames from around the moment the AI released R on run 14 and cropped them to the tree trunk and the bank.</p>
+<figure><img src="/blog/posts/mario-kart-world/en/assets/takeoff.svg"
+    alt="Top, the successful jump on run 14. The yellow box is the crop at bottom left. Times are relative to the release of R."><figcaption>
+      <p>Top, the successful jump on run 14. The yellow box is the crop at bottom left. Times are relative to the release of R.</p>
+    </figcaption>
+</figure>
+
+<p>As the kart approaches the tree, the AI compares the live view with those six images. If it looks a lot like the one at bottom left, for instance, we’re about a tenth of a second away from where the AI took off last time. That’s how it times the release of R. The second press of R comes a fixed half second or so later.</p>
+<iframe loading="lazy" title="The double jump on lap one of the fastest run at half speed" src="https://www.youtube-nocookie.com/embed/jEz_4xSrBvM" allowfullscreen></iframe>
+
+<p>Read a guide, hardcode a first attempt, use the failures to work out how to steer, then use the footage of the first success to time the jump.</p>
+<p>It took 23 runs from the first attempt at the tree to breaking 2:10, including the restarts. When we tried another 20 times with the same settings, the AI only managed to finish twice without having to be fished out by Lakitu.<sup id="fnref:10"><a href="#fn:10" class="footnote-ref" role="doc-noteref">10</a></sup></p>
+<iframe loading="lazy" title="All three laps with game audio and controller inputs" src="https://www.youtube-nocookie.com/embed/qbO6bJT5N7w" allowfullscreen></iframe>
+
+<p><em>The full 2:15.4 run.</em></p>
+<p>I was impressed. That’s a lovely bit of engineering.</p>
+<hr>
+<p>So far this has all been in Time Trials. How well does any of it hold up when other racers get in the way? To finish up, I had each of the three AIs run three VS races on Moo Moo Meadows. I set it to 150cc, no teams, 23 CPU racers on Hard and normal items.<sup id="fnref:11"><a href="#fn:11" class="footnote-ref" role="doc-noteref">11</a></sup></p>
+<iframe loading="lazy" title="The first VS race for each of the three AIs" src="https://www.youtube-nocookie.com/embed/1y7cOGGgQG4" allowfullscreen></iframe>
+
+<p><em>Top left, imitation learning. Top right, minimap. Bottom left, template matching. Race one for each.</em></p>
+<table>
+  <thead>
+      <tr>
+          <th>VS Race</th>
+          <th>Imitation</th>
+          <th>Minimap</th>
+          <th>Matching + rules</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>1</td>
+          <td>24th (3:03)</td>
+          <td><strong>1st</strong> (2:27)</td>
+          <td>Timed out</td>
+      </tr>
+      <tr>
+          <td>2</td>
+          <td>24th (3:11)</td>
+          <td><strong>1st</strong> (2:20)</td>
+          <td>24th (3:36)</td>
+      </tr>
+      <tr>
+          <td>3</td>
+          <td>24th (3:09)</td>
+          <td><strong>2nd</strong> (2:30)</td>
+          <td>24th (4:36)</td>
+      </tr>
+  </tbody>
+</table>
+<p>The minimap AI came first, first and second.<sup id="fnref:12"><a href="#fn:12" class="footnote-ref" role="doc-noteref">12</a></sup> No drifting, no Mini-Turbos. The other racers’ faces show up on the minimap too, but Mario’s is drawn on top, so they didn’t get in the way.<sup id="fnref:13"><a href="#fn:13" class="footnote-ref" role="doc-noteref">13</a></sup></p>
+<p>The other two were awful. The template matching AI in particular would lose track of where it was if a spinout put it out of sync with the reference run or left it facing the wrong way. Things generally went downhill from there, so I doubt it’s much use in a race. It did once pick up a Mushroom at just the right moment, pull off the shortcut at the tree and briefly take the lead.</p>
+<hr>
+<p>Going in, I was curious to see what clever neural network Astra would design and train, or whether it would settle in for a long, slow grind with reinforcement learning. What impressed me most was how well it figured out what the problem called for. When I hear “self-driving,” I tend to picture a car with a neural network looking at camera footage and turning the wheel much as a human would. But following a route by locating yourself on a map, or matching the view ahead to scenery you remember, are both perfectly good ways to drive autonomously. Both are used in the real world.<sup id="fnref:14"><a href="#fn:14" class="footnote-ref" role="doc-noteref">14</a></sup> Astra picked a method that suited the problem and got it working in short order. Quite the engineer.</p>
+<p>I learned a thing or two from the AI, both about playing the game and about writing software. I highly recommend playing video games with an LLM or a coding agent sometime.</p>
+<p><strong>Bonus</strong></p>
+<p>Here’s the <a href="https://www.mkwrs.com/mkworld/display.php?track=Moo+Moo+Meadows">Moo Moo Meadows world record</a> as of this writing. <a href="https://www.youtube.com/watch?v=ToW-yaqdtuI">Harpan did it in 1:53.2</a>. Incredible.</p>
+<iframe loading="lazy" title="Moo Moo Meadows · Harpan · 1:53.159 · MKWorld Records" src="https://www.youtube-nocookie.com/embed/ToW-yaqdtuI" allowfullscreen></iframe>
+
+<h2 id="setup">Appendix — The setup</h2>
+<p>I ran HDMI from the Switch 2 dock to a capture card to get the game video and audio onto a Mac. I used a single M4 Mac with 32 GB of memory for both training and inference.</p>
+<p>To control the Switch 2 from the Mac, I used a Raspberry Pi Pico 2 W. The Switch 2 sees it as a USB controller. The Mac sends stick positions and button states to the Pico via a Debug Probe.</p>
+<p>When I play, I connect a PS5 controller (a DualSense) to the Mac. The Mac forwards my inputs to the Pico, so I can play as usual and get a recording of the game along with a log of exactly what I pressed and when. To let the AI play, I just send its inputs down the same path.</p>
+<p>If you already have the Switch 2, game, Mac and controller, the extra parts (capture card, Pico, Debug Probe and cables) come to about ¥8,000.</p>
+<p>I’ve put the <a href="https://github.com/soskek/switch2-io/blob/main/README.en.md">code, wiring diagram and setup instructions on GitHub</a>.</p>
+<p>You can also try the <a href="https://github.com/soskek/mario-kart-driving-examples/blob/main/README.en.md">minimap steering and tree jump code</a> using data from the two runs.</p>
+<div class="footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn:1">
+<p>That may change pretty quickly. <a href="https://openai.com/index/meet-skydive/">Skydive</a>, announced earlier this month, can watch your screen and operate your computer in real time.&#160;<a href="#fnref:1" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:2">
+<p>We froze DINOv3’s weights. The models predict probabilities for 49 stick positions. We use those probabilities to take a weighted average of the horizontal positions and press each button if its predicted probability is at least 50%. We trained the two models in the diagram on 20 VS races. We also trained a second GRU model on those 20 races plus the two time trials and mixed in its predictions for the stick and the R button.&#160;<a href="#fnref:2" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:3">
+<p>Codex cropped Mario’s face at the start and slid it across the minimap, looking for the best match in brightness and the distribution of red. It discarded pairs where Mario barely moved or jumped too far across the map.&#160;<a href="#fnref:3" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:4">
+<p>The AI estimates its heading from the recent movement of Mario’s face on the minimap. If it’s already steering left, it backs off a little to allow for the delay before the kart responds. When it can’t get a good fix on position or heading, it falls back to the neural network’s prediction.&#160;<a href="#fnref:4" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:5">
+<p>From the last few image matches, the AI estimates how many points it advances between steering updates. It uses normalized cross-correlation in OpenCV’s <code>matchTemplate</code>, giving closer matches more weight when estimating position and horizontal shift.&#160;<a href="#fnref:5" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:6">
+<p>Drifting changes the camera angle. If we only swapped in my inputs, the AI might try to correct for the change in view even mid-drift when everything was going well. That’s why we swapped in my images too. Codex paired the frames in advance by finding the closest positions on the minimaps in the two recordings.&#160;<a href="#fnref:6" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:7">
+<p>The <a href="https://www.youtube.com/watch?v=mm-e3iGt9Dw">fastest run</a>, our 79th attempt with the minimap hidden, was recorded without sound. The <a href="https://www.youtube.com/watch?v=qbO6bJT5N7w">run on the right in the comparison video</a> is a retake with sound, using the same model and code.&#160;<a href="#fnref:7" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:8">
+<p>A snippet of <a href="https://www.reddit.com/r/MarioKartWorld/comments/1p16a2p/moo_moo_meadows_cow_bounce_can_be_done_with_the/">a Reddit comment</a> in the search results also mentioned the tree shortcut. Codex looked up <a href="https://game8.jp/mariokart-world/695180">the controls</a> and <a href="https://game.technophere.com/mkworld/charge-jump/">how to aim a Charge Jump</a> as well.&#160;<a href="#fnref:8" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:9">
+<p>Codex marked 900 equally spaced points along one lap the AI drove using the minimap. With the minimap hidden, the AI works out which point it’s at by comparing the view ahead with that recording.&#160;<a href="#fnref:9" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:10">
+<p>We stopped each attempt the first time Lakitu came to the rescue. Both finishes were around 2:16. I don’t know how much randomness there is in the game itself, but even a one-frame difference in what the Mac sees when it decides what to do can change the inputs that follow.&#160;<a href="#fnref:10" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:11">
+<p>VS times are estimates from “GO!” to “FINISH!” in the recordings. We set a cutoff of 5:30 after the race view appeared. We reran one imitation learning trial when a video delay stopped the controller inputs.&#160;<a href="#fnref:11" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:12">
+<p>The minimap AI came 24th in its initial test. The position indicator in VS pushes the minimap up a little, so we adjusted just the crop and ran the three races shown here.&#160;<a href="#fnref:12" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:13">
+<p>Sunset was another matter. When looking for Mario’s red cap, the code skipped face matching if there were too many red pixels. At sunset even the road showing through the minimap turns red. The AI dropped as low as 21st in race three.&#160;<a href="#fnref:13" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:14">
+<p><a href="https://agriculture.kubota.co.jp/product/tractor/M7-134-174/sp-gf.html">Automatic steering on tractors</a>, for example, uses GPS to follow a preset path. Apparently it’s useful <a href="https://nougyorieki-lab.or.jp/interview/13683/">on actual dairy farms</a> too. <a href="https://toyota.jp/pages/contents/safety/scene/parking/pdf/ap_book.pdf#page=5">Toyota’s Advanced Park</a> can remember patterns on the pavement and help you park even where there are no painted lines, much like our scenery matching.&#160;<a href="#fnref:14" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+</ol>
+</div>
+</div>
+  <a class="back" href="/blog/">← Posts</a>
+</article>
+<script id="clip-playback">
+document.addEventListener('click', event => {
+  const a = event.target.closest('a[href]')
+  if (!a || a.hasAttribute('download') || event.defaultPrevented || event.metaKey ||
+      event.ctrlKey || event.shiftKey || event.altKey || !window.HTMLDialogElement) return
+  const clip = a.hash.startsWith('#clip-') && document.getElementById(a.hash.slice(1))
+  if (!clip && !a.pathname.endsWith('.mp4')) return
+  const src = clip ? (clip.content ? clip.content.textContent : clip.src) : a.href
+  if (!src) return
+  event.preventDefault()
+  document.querySelectorAll('video').forEach(v => v.pause())
+  const dialog = document.createElement('dialog')
+  const close = document.createElement('button')
+  const player = document.createElement('video')
+  dialog.setAttribute('aria-label',a.textContent)
+  dialog.style.cssText = 'padding:0;background:#101114;color:white;border:0;border-radius:10px;max-width:96vw;max-height:96vh'
+  close.type = 'button'
+  close.textContent = document.documentElement.lang === 'en' ? 'Close ×' : '閉じる ×'
+  close.style.cssText = 'display:block;margin-left:auto;padding:10px 16px;cursor:pointer;border:0;background:none;color:inherit;font:inherit'
+  player.style.cssText = 'display:block;width:min(92vw,960px);max-height:78vh;margin:0'
+  player.controls = player.playsInline = true
+  player.src = src
+  dialog.append(close,player)
+  document.body.append(dialog)
+  close.onclick = () => dialog.close()
+  dialog.onclick = e => { if (e.target === dialog) dialog.close() }
+  dialog.onclose = () => {
+    player.pause()
+    player.removeAttribute('src')
+    player.load()
+    dialog.remove()
+  }
+  dialog.showModal()
+  player.play().catch(() => {   })
+})
+</script>
+<script id="footnote-previews">
+{
+  const box = document.createElement('div')
+  box.className = 'note-preview'
+  box.id = 'note-preview'
+  box.setAttribute('role','tooltip')
+  box.hidden = true
+  document.body.append(box)
+  let active, timer
+  function closeNote() {
+    clearTimeout(timer)
+    if (active) active.removeAttribute('aria-describedby')
+    active = null
+    box.hidden = true
+  }
+  function leaveNote() {
+    clearTimeout(timer)
+    timer = setTimeout(closeNote, 180)
+  }
+  function showNote(ref) {
+    const note = document.getElementById(ref.hash.slice(1))
+    if (!note) return
+    closeNote()
+    active = ref
+    box.replaceChildren(...note.cloneNode(true).childNodes)
+    box.querySelectorAll('.footnote-backref').forEach(link => link.remove())
+    box.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
+    box.hidden = false
+    const r = ref.getBoundingClientRect()
+    const x = Math.max(16, Math.min(r.left - box.offsetWidth/2, innerWidth - box.offsetWidth - 16))
+    const y = r.bottom + box.offsetHeight + 20 <= innerHeight ? r.bottom + 8 : r.top - box.offsetHeight - 8
+    box.style.left = x + 'px'
+    box.style.top = Math.max(8, y) + 'px'
+    box.scrollTop = 0
+    ref.setAttribute('aria-describedby',box.id)
+  }
+  document.querySelectorAll('a.footnote-ref').forEach(ref => {
+    ref.removeAttribute('title')
+    ref.addEventListener('pointerenter',e => { if (e.pointerType !== 'touch') showNote(ref) })
+    ref.addEventListener('pointerleave',leaveNote)
+    ref.addEventListener('focus',() => { if (ref.matches(':focus-visible')) showNote(ref) })
+    ref.addEventListener('blur',leaveNote)
+    ref.addEventListener('click',closeNote)
+  })
+  box.addEventListener('pointerenter',() => clearTimeout(timer))
+  box.addEventListener('pointerleave',leaveNote)
+  box.addEventListener('focusin',() => clearTimeout(timer))
+  box.addEventListener('focusout',leaveNote)
+  document.addEventListener('keydown',e => { if (e.key === 'Escape') closeNote() })
+  window.addEventListener('scroll',closeNote,{passive:true})
+  window.addEventListener('resize',closeNote)
+}
+</script>
+
+
+
+</main>
+  <footer><span>© 2026 Sosuke Kobayashi</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>

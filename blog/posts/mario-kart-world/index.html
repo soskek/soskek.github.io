@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>マリオカートワールドの自動運転AIの作成 · sosk blog — Sosuke Kobayashi</title>
+  <script>
+  
+  if (location.origin === "https://soskek.github.io") {
+    const id = "G-DGRXZBQ3KH";
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', id);
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    document.head.appendChild(tag);
+  }
+</script>
+  <meta name="description" content="最近GPT-6.3 AstraにNintendo Switch 2の『マリオカート ワールド』を攻略するミニAIを作ってもらっていたら、華麗なショートカットまで決めるようになっていました。
+">
+  <link rel="canonical" href="https://soskek.github.io/blog/posts/mario-kart-world/">
+  
+  <link rel="alternate" hreflang="ja" href="https://soskek.github.io/blog/posts/mario-kart-world/">
+  <link rel="alternate" hreflang="en" href="https://soskek.github.io/blog/posts/mario-kart-world/en/">
+  
+  <link rel="stylesheet" href="/blog/blog.min.f91963bb4ffb7f9608bc272847b2a1604e27ce4c341f337409a1fe61f00c7344.css">
+  
+</head>
+<body id="top" class="reading">
+  <header class="site-header">
+    <a class="name" href="/blog/">Sosuke Kobayashi</a>
+    <nav aria-label="サイト">
+      <a href="/">Profile</a>
+    </nav>
+  </header>
+  <main>
+<article class="post">
+  <aside>
+    <a class="back" href="/blog/">← Posts</a>
+    
+  </aside>
+  <header>
+    <h1>マリオカートワールドの自動運転AIの作成</h1>
+    <time datetime="2026-12-23">2026.12.23</time>
+    
+    <nav class="languages" aria-label="記事の言語">
+      
+        
+        
+          <span aria-current="page" lang="ja">日本語</span>
+        
+      
+        
+        
+          <a class="other-language" href="/blog/posts/mario-kart-world/en/" lang="en" hreflang="en">English</a>
+        
+      
+    </nav>
+    
+  </header>
+  <div class="prose"><p>最近GPT-6.3 AstraにNintendo Switch 2の『マリオカート ワールド』を攻略するミニAIを作ってもらっていたら、華麗なショートカットまで決めるようになっていました。</p>
+<iframe loading="lazy" title="モーモーカントリーでAIが木の横から柵を飛び越えるところ" src="https://www.youtube-nocookie.com/embed/kbnkBHirasI" allowfullscreen></iframe>
+
+<p>自分が見せたわけでもないこのテクニックが果たしてどうやってできるようになったのか、走行はどう獲得したのか。AIがAIを作っていく過程が面白かったので紹介します。</p>
+<p>AIにゲームを攻略させるのは一つの流行で、<a href="https://arxiv.org/abs/2611.31076">『Slay the Spire 2』の最高難度を強化学習で攻略した研究</a>もあれば、<a href="https://www.anthropic.com/research/components-of-agent-memory">Claudeが『ポケットモンスター 赤』をクリアした例</a>のように、LLMが考えて次の操作を決めています。ただ、ポケモンなら次の一手を何秒考えていても問題ありませんが、マリオカートだとその間にもカートはどんどん進んでしまいます。今回は正々堂々と実機のSwitch 2でリアルタイムに走らせたいです。<sup id="fnref:1"><a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup></p>
+<p>そこで、GPT-6.3 Astra自身には本番のハンドルを握らせず、GPT-6.3 Astra on Codexに自動運転AIを作ってもらってその性能を見ることにしました。多少口を挟みつつも、開発の多くはおまかせです。</p>
+<hr>
+<p>まずは人間が環境構築をしました。詳しくは<a href="#setup">末尾の付録</a>に書きましたが、Mac上のAstraやAIが画面も見れるし操作もできるようになっています。</p>
+<figure><img src="/blog/posts/mario-kart-world/assets/wiring.svg"
+    alt="青がゲーム映像、オレンジが操作入力です。"><figcaption>
+      <p>青がゲーム映像、オレンジが操作入力です。</p>
+    </figcaption>
+</figure>
+
+<p>続いて、人間が一生懸命マリオカートをプレイし、ゲーム画面とコントローラの操作を記録しました。マリオとスタンダードカートで、VSレース28本とタイムアタック2本。今回攻略するモーモーカントリー🐮はそのうち6本です。腕前は平凡で、1位になったのは6割くらいです。</p>
+<p>なお、ショートカット獲得編から読みたい方は、<a href="#tree-shortcut">こちらまで飛んでください</a>。</p>
+<hr>
+<p>まずはAstraに依頼して、ゲーム画面から著者の操作を予測するニューラルネットを訓練してもらいました。いわゆる模倣学習（Behavior Cloning）です。使ったのは約50分の走行データで、モーモーカントリーは5本入っています。事前学習済みの<a href="https://huggingface.co/facebook/dinov3-vits16-pretrain-lvd1689m">DINOv3 ViT-S/16</a>だけダウンロード済みのものを用意しました。</p>
+<p>Astraはシンプルにモデルを設計し、現在の画面1枚だけを見る判断モデルと、GRUで直前までの情報も使うモデルを訓練しました。両方の予測を使ってスティックの傾きや押すボタンを決め、MacからSwitch 2に毎秒約20回送ります。<sup id="fnref:2"><a href="#fn:2" class="footnote-ref" role="doc-noteref">2</a></sup></p>
+<figure><img src="/blog/posts/mario-kart-world/assets/network.svg"
+    alt="模倣学習のモデル構成">
+</figure>
+
+<p>タイムアタックで走らせてみました。ほかのプレイヤーはおらず、ダッシュキノコを3個持ってスタートします。</p>
+<iframe loading="lazy" title="著者と模倣学習のAIのタイムアタック" src="https://www.youtube-nocookie.com/embed/_psjMV_B2eE" allowfullscreen></iframe>
+
+<p><em>左が著者、右が模倣学習のAI。</em></p>
+<p>3周で著者が2分16.7秒、AIが2分39.6秒でした。まずまず走れてはいますが、スタートダッシュに失敗したり、柵に突っ込んだり、ドリフトをサボったりしています。タイムアタックで簡単かと思いきや、このデータ量ではさすがに少し難しいようです。</p>
+<p>典型的にはデータを増やしていけばうまくいきますが、人間が何時間何十時間もモーモーカントリーをプレイし続けるのは苦しいため、ここからは著者のプレイデータを追加せず、なんとか2分30秒を切ることを目標にCodexにおまかせしました。</p>
+<hr>
+<p>それから試走も含めてたった24分の作業で、タイムは23.6秒も縮まって2分16.0秒になりました。既に著者より速いです。しかもこのとき、Codexはドリフトを一旦諦めてRボタンなしでどこまで走れるか試していました。</p>
+<iframe loading="lazy" title="著者、模倣学習のAI、ミニマップを使うAIの比較" src="https://www.youtube-nocookie.com/embed/mAvQaA64uWc" allowfullscreen></iframe>
+
+<p><em>左上が著者、右上が模倣学習のAI、左下が新たな「ミニマップを使うAI」。</em></p>
+<p>実はこの新たなAIは、ハンドル操作の大部分を画面右下のミニマップを見て決めていました。</p>
+<figure><img src="/blog/posts/mario-kart-world/assets/recording.svg"
+    alt="下はミニマップの拡大図。1.1秒でマリオの顔がAからBに移動しています。"><figcaption>
+      <p>下はミニマップの拡大図。1.1秒でマリオの顔がAからBに移動しています。</p>
+    </figcaption>
+</figure>
+
+<p>著者のタイムアタック2本の計6周の録画から、ミニマップ上のマリオの顔の座標を「今」と「1.1秒後」のペアで取り出します。0.05秒ずつずらすと、5,466組取れました。<sup id="fnref:3"><a href="#fn:3" class="footnote-ref" role="doc-noteref">3</a></sup></p>
+<figure><img src="/blog/posts/mario-kart-world/assets/pairs.svg"
+    alt="青い点から赤い点までが1.1秒間の移動です。右は見やすいように間引いて表示しています。"><figcaption>
+      <p>青い点から赤い点までが1.1秒間の移動です。右は見やすいように間引いて表示しています。</p>
+    </figcaption>
+</figure>
+
+<p>AIが走るときには、今いる場所の近くを通った著者が、1.1秒後にどこにいたかを調べることができます。図に示すように始点（青）が現在地に近いペア（線分）ほど重みを大きくして、終点（赤）の座標を平均します。このいわゆるほぼカーネル回帰でもっともらしい行き先を求めることができます。</p>
+<figure><img src="/blog/posts/mario-kart-world/assets/aim.svg"
+    alt="黒い輪がAIの現在地です。重みの大きい組ほど濃く描いています。"><figcaption>
+      <p>黒い輪がAIの現在地です。重みの大きい組ほど濃く描いています。</p>
+    </figcaption>
+</figure>
+
+<p>行き先を求めたあとは、今の進行方向（緑の矢印）との差を観て、右に逸れるなら左にハンドルを切ります。緑と赤の矢印の開きが大きいほど強く切ります。</p>
+<p>こうして求めたスティックの左右の傾きと、先ほどの模倣学習のAIの予測を85対15で加重平均して走れば完成です。<sup id="fnref:4"><a href="#fn:4" class="footnote-ref" role="doc-noteref">4</a></sup></p>
+<p>新たなデータを追加せず、かなりロバストそうな方法を思いついて偉いですね。</p>
+<hr>
+<p>ここで、ミニマップをなくしてみたらどうだろうと思い、「ミニマップを教師にして、実走時はミニマップを隠した運転画面だけで2:10.000切りをゴールに進めてください」と依頼してみました。</p>
+<p>それもあっさり解決されました。Astraが今度使ったのは、（著者の走行ではなく）上でAIが2分16秒で走ったときの録画です。まず、ミニマップ上でマリオが走った道のりを900等分して、0番から899番まで番地を振ります。各番地に、その場所で見えていた景色とハンドル操作をセットで保存しておきます。</p>
+<figure><img src="/blog/posts/mario-kart-world/assets/reference.svg"
+    alt="左はミニマップから読み取った走行経路。右は各番地で見えていた景色とハンドル操作です。"><figcaption>
+      <p>左はミニマップから読み取った走行経路。右は各番地で見えていた景色とハンドル操作です。</p>
+    </figcaption>
+</figure>
+
+<p>走行中は前方の景色から今どの番地にいるかを推定します。たとえば直前が263番なら、次は264番あたりだろうと推測し、その264番と前後7枚ずつ、計15枚の画像を今の画面と見比べてより正確に特定します。画像を上下左右にずらしながら、色や輪郭がどれくらい重なるかを調べる、いわゆるテンプレートマッチングを行っています。<sup id="fnref:5"><a href="#fn:5" class="footnote-ref" role="doc-noteref">5</a></sup></p>
+<figure><img src="/blog/posts/mario-kart-world/assets/match.svg"
+    alt="上が264番のお手本、下が走行中の画面です。"><figcaption>
+      <p>上が264番のお手本、下が走行中の画面です。</p>
+    </figcaption>
+</figure>
+
+<p>その番地のお手本と同じようにハンドルを切りつつ、景色の横ずれを直す分を足します。たとえば264番のお手本は直進ですが、今は奥の木が少し右に見えているので、その分だけ右に切ります。</p>
+<p>これで2分25.3秒。少し遅くなりましたが、走行時にはミニマップを使わずに完走できました。</p>
+<p>さらに、お手本のAIはRボタンを封じていたので、それを真似した今のAIもドリフトをしていません。そこで最初の左カーブだけ、著者がドリフトしたときの景色と操作に入れ替え、各番地にRを押していたかどうかも記録しました。<sup id="fnref:6"><a href="#fn:6" class="footnote-ref" role="doc-noteref">6</a></sup></p>
+<iframe loading="lazy" title="最初の左カーブでAIがドリフトするところとコントローラ操作" src="https://www.youtube-nocookie.com/embed/RqlMHr0nI0U" allowfullscreen></iframe>
+
+<p><em>Rを押している間に青い火花が出て、離すと<a href="https://gamewith.jp/mariokart-world/501645">ミニターボ</a>で加速します。</em></p>
+<p>さらに、このようなデータの書き換えで、最後のカーブで使っていたキノコを、コース中盤の芝生を突っ切るのに使わせるようになりました。キノコがなくなった最後のカーブにも著者のドリフトを取り入れて2分12.4秒。目標まであと2秒ちょっとです。</p>
+<hr>
+<p><span class="jump-target" id="tree-shortcut"></span>
+その後、さらに発展していくといつの間にか冒頭のショートカットまで決めるようになっていました。</p>
+<iframe loading="lazy" title="著者と3種類のAIの3周目を比較" src="https://www.youtube-nocookie.com/embed/O6VqeTwCFmM" allowfullscreen></iframe>
+
+<p><em>左は上から著者、模倣学習のAI、ミニマップを使うAI。右は冒頭と同じ走行（2分15.4秒）の3周目です。</em></p>
+<p>木の横で白い柵を飛び越えて、ほかの3走に一気に差をつけています。同じアルゴリズムで繰り返した際のベストタイムは2分9.7秒でした。<sup id="fnref:7"><a href="#fn:7" class="footnote-ref" role="doc-noteref">7</a></sup> 著者より約7秒速くなりました。</p>
+<p>右のAIはRを長押ししてチャージジャンプをため、キノコで加速して木の手前で跳び、木の横でもう一度跳んでいます。著者はジャンプアクション（≠ チャージジャンプ）も使ってほしいとは伝えていましたが、このショートカットはそもそも著者もやっていません。</p>
+<p>あとからAstraに開発過程を振り返らせると、2分12秒台からなかなかタイムが縮まらず、キノコの使いどころをもう一度調べていたそうです。実際の検索クエリがこちらです。</p>
+<ul>
+<li>マリオカートワールド モーモーカントリー TA キノコ 最速 走り方 チャージジャンプ ルート 150cc</li>
+<li>Mario Kart World Moo Moo Meadows time trial best route grass charge jump shortcut where to mushroom</li>
+</ul>
+<p>チャージジャンプのアイデアまでは考えていたようです。検索結果の一番上に出てきたのが、有志の攻略サイト<a href="https://mkworld-strat.com/tracks/moo-moo-meadows">MKWorld Stratのモーモーカントリーのページ</a>です。ここにこんなアドバイスがありました（以下、日本語訳）。</p>
+<blockquote>
+<p><strong>Tree charge-jump mushroom cut</strong></p>
+<p>大きなカーブをショートカットするには、まずチャージジャンプを溜め始め、白い縞模様のところでキノコを使う。そこからチャージを解放してジャンプし、木の右側でジャンプアクションを決めてコースに戻ろう。キノコを使いながらドリフトで曲がるよりも、ずっと速い。</p></blockquote>
+<p>なお、このページにはお手本動画も近道の場所を赤い点で示したマップもありますが、ログを見る限りそれらはどちらも見ていないようです。<sup id="fnref:8"><a href="#fn:8" class="footnote-ref" role="doc-noteref">8</a></sup></p>
+<p>AstraはAI自身の走行3本から画像を切り出して見比べ、「攻略資料にある牧場の木を使う近道を試します」と宣言します。検索を始めてからここまで、1分もかかっていません。</p>
+<p>AstraがPythonで書き足したのは、いつもの景色の照合で292番まで来たと分かったら、木を狙って左に切り、ショートカット用の操作に切り替える処理です。<sup id="fnref:9"><a href="#fn:9" class="footnote-ref" role="doc-noteref">9</a></sup> 最初は何番でキノコを使い、何番でRを離して跳び、何番でもう一度Rを押すかも決め打ちです。</p>
+<figure><img src="/blog/posts/mario-kart-world/assets/tree.svg"
+    alt="最速走の1周目。左からRを長押し、Lでキノコを使用、Rを離してジャンプ、木の横でもう一度R、コースに着地。"><figcaption>
+      <p>最速走の1周目。左からRを長押し、Lでキノコを使用、Rを離してジャンプ、木の横でもう一度R、コースに着地。</p>
+    </figcaption>
+</figure>
+
+<p>最初は木のずいぶん右を素通りしたり、手前の牛にぶつかったり。失敗しても、坂の下で景色がどれだけ横にずれていて、どれだけ左に切ったら、牛のあたりでどれだけずれたかは分かります。</p>
+<p>Astraは、AIがこの区間を通った10回分のデータに線形回帰モデルを当てはめ、牛の右を抜けるにはどれだけ左に切ればいいかを毎回逆算するようにしました。</p>
+<p>こうして木に寄せつつ、Rを離すタイミングと押し直すタイミングを調整して、14走目に初めて木の横でジャンプアクションが出ました。</p>
+<iframe loading="lazy" title="木を狙った最初の14走の失敗と初成功" src="https://www.youtube-nocookie.com/embed/WJOSYnjC_tQ" allowfullscreen></iframe>
+
+<p><em>最後が初めて木の横で跳べたときです。</em></p>
+<p>この時点ではまだ不安定で、繰り返すと失敗することもあります。ですが、今度はAI自身がうまく跳べたときの録画があるのでこれを使って安定化を図りました。そこで14走目にRを離す前後の映像から、木の幹と土手が映っている部分を6枚切り出しました。</p>
+<figure><img src="/blog/posts/mario-kart-world/assets/takeoff.svg"
+    alt="上は14走目の成功シーン。黄色い枠の中が下段左の画像です。数字はRを離した瞬間を0秒とした時刻です。"><figcaption>
+      <p>上は14走目の成功シーン。黄色い枠の中が下段左の画像です。数字はRを離した瞬間を0秒とした時刻です。</p>
+    </figcaption>
+</figure>
+
+<p>走行中、木に近づいたら今の画面とこの6枚を見比べます。たとえば左下の画像にそっくりなら、前回うまく跳べたところまであと約0.1秒。こうしてRを離すタイミングを合わせます。もう一度Rを押すのは、そこから約0.5秒後と決め打ちです。</p>
+<iframe loading="lazy" title="最速走の1周目の連続ジャンプを0.5倍速で見る" src="https://www.youtube-nocookie.com/embed/R4lU4BvuFds" allowfullscreen></iframe>
+
+<p>攻略記事を読んで、まずは決め打ちで操作を書いてしまい、失敗したら試走データからハンドルの切り方を求め、一度うまくいったら今度はその映像を使って跳ぶタイミングを合わせる。</p>
+<p>木を狙い始めてから2分10秒を切るまで、やり直しを含めて23走でした。ただし、このあと同じ設定で20回走らせてみると、コースアウトせずに完走できたのは2回だけでした。<sup id="fnref:10"><a href="#fn:10" class="footnote-ref" role="doc-noteref">10</a></sup></p>
+<iframe loading="lazy" title="ゲーム音付きの3周とコントローラ入力を見る" src="https://www.youtube-nocookie.com/embed/1HUqDfXNXcU" allowfullscreen></iframe>
+
+<p><em>走行のフル収録です。</em></p>
+<p>非常に鮮やかなエンジニアリングで感心しました。</p>
+<hr>
+<p>さて、ここまでは全部タイムアタックでしたが、ほかのプレイヤーがいるとどうでしょうか。最後に3つのAIでモーモーカントリーのVSレースを3回ずつ走らせてみました。150ccの個人戦で、CPUは「つよい」が23台、アイテムはノーマルです。<sup id="fnref:11"><a href="#fn:11" class="footnote-ref" role="doc-noteref">11</a></sup></p>
+<iframe loading="lazy" title="3つのAIのVSレース1走目を比較" src="https://www.youtube-nocookie.com/embed/1y7cOGGgQG4" allowfullscreen></iframe>
+
+<p><em>左上が模倣学習、右上がミニマップ、左下が景色マッチ。それぞれの1走目です。</em></p>
+<table>
+  <thead>
+      <tr>
+          <th>VS​レース</th>
+          <th>模倣学習</th>
+          <th>ミニマップ</th>
+          <th>景色の照合​＋ルール</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>1走目</td>
+          <td>24位​（3分03秒）</td>
+          <td><strong>1位</strong>​（2分27秒）</td>
+          <td>時間切れ</td>
+      </tr>
+      <tr>
+          <td>2走目</td>
+          <td>24位​（3分11秒）</td>
+          <td><strong>1位</strong>​（2分20秒）</td>
+          <td>24位​（3分36秒）</td>
+      </tr>
+      <tr>
+          <td>3走目</td>
+          <td>24位​（3分09秒）</td>
+          <td><strong>2位</strong>​（2分30秒）</td>
+          <td>24位​（4分36秒）</td>
+      </tr>
+  </tbody>
+</table>
+<p>ミニマップを見て走るAIが1位/1位/2位をとることができました。<sup id="fnref:12"><a href="#fn:12" class="footnote-ref" role="doc-noteref">12</a></sup> ドリフトもミニターボもなしでこのとおりです。ほかのキャラクターの顔と重なっても、マリオの顔が一番手前なので問題ありません。<sup id="fnref:13"><a href="#fn:13" class="footnote-ref" role="doc-noteref">13</a></sup></p>
+<p>ほかの2つのAIはひどい走りでした。特に景色マッチのほうは、転倒などでお手本とペースがずれたり変な向きになったりすると、番地の推定がうまくいかずドツボにはまってしまうため、対戦での実用性は薄そうです。なお、ちょうどキノコが手に入ったときに例の木の横で跳んでショートカットし、一時1位になっていたこともありました。</p>
+<hr>
+<p>さて、当初はどんな賢く良いニューラルネットワークを設計したり訓練したり、泥臭くゆっくりと強化学習でもするのかな、と思っていたのですが、かなり真面目で優秀な問題解決能力を見せつけられてしまいました。自動運転というと、ついカメラ映像とニューラルネットで人間のようにハンドルを操作する車を想像しがちですが、地図上で現在地を把握して経路をたどるのも覚えておいた景色と見比べて走るのも、実際に使われている立派な自動運転の一つです。問題に沿った適切な解決法を効率よく実現する優秀なエンジニアですね。<sup id="fnref:14"><a href="#fn:14" class="footnote-ref" role="doc-noteref">14</a></sup></p>
+<p>ゲームも開発もAIから学べることがいろいろありました。皆さん、ぜひLLMやcoding agentとゲームで遊んでみましょう。</p>
+<p><strong>おまけ</strong></p>
+<p>モーモーカントリーの<a href="https://www.mkwrs.com/mkworld/display.php?track=Moo+Moo+Meadows">世界記録</a>も貼っておきます。執筆時点では<a href="https://www.youtube.com/watch?v=ToW-yaqdtuI">Harpanさんの1分53.2秒</a>です。すごいですね。</p>
+<iframe loading="lazy" title="モーモーカントリー · Harpan · 1:53.159 · MKWorld Records" src="https://www.youtube-nocookie.com/embed/ToW-yaqdtuI" allowfullscreen></iframe>
+
+<h2 id="setup">付録　環境構築</h2>
+<p>Switch 2のドックからHDMIで出したゲーム映像と音声を、キャプチャーボード経由でMacに取り込みます。今回使ったのはM4のMac（メモリ32GB）で、モデルの訓練も推論もこの1台でやっています。</p>
+<p>MacからSwitch 2を操作するのに使ったのがRaspberry Pi Pico 2 Wです。Switch 2からはPicoがUSBコントローラに見えます。MacからPicoへはDebug Probeを経由して、スティックの傾きやボタンの状態を送ります。</p>
+<p>著者がプレイするときは、PS5のコントローラ（DualSense）をMacにつなぎます。Macで読み取った操作をそのままPicoに送れば、普通に遊んでいるだけで、ゲーム映像と「いつ、どんな操作をしたか」が一緒に記録できます。あとはDualSenseの代わりにAIの決めた操作を送れば、AIがプレイできます。</p>
+<p>Switch 2とソフトとMacとコントローラは既に持っているとして、キャプチャーボード、Pico、Debug Probe、ケーブル類をそろえると、合わせて8,000円くらいです。</p>
+<p>配線やセットアップの手順は<a href="https://github.com/soskek/switch2-io">コードと一緒にGitHubにまとめておきました</a>。</p>
+<p><a href="https://github.com/soskek/mario-kart-driving-examples">ミニマップでハンドルを切るところと、木の横で跳ぶところの走行コード</a>も、実機の走行ログを使って手元で試せます。</p>
+<div class="footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn:1">
+<p>今月発表された<a href="https://openai.com/ja-JP/index/meet-skydive/">Skydive</a>のように、画面を見ながらリアルタイムにパソコンを操作するAIも出てきたので、このあたりの事情は今後かなり変わるかもしれません。&#160;<a href="#fnref:1" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:2">
+<p>DINOv3の重みは固定です。スティックは49通りの倒し方を予測し、左右に倒す量は予測確率で加重平均します。ボタンはそれぞれ押す確率が50%以上なら押します。実際には図の2つをVSの20本で訓練し、タイムアタックも含む22本でもう1つ動画モデルを訓練して、スティックとRの予測に混ぜています。&#160;<a href="#fnref:2" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:3">
+<p>スタート時にマリオの顔を切り出し、ミニマップ上で少しずつずらして明るさと赤色の分布が一番よく合う場所を探します。移動距離が極端に短いペアや長いペアは除きました。&#160;<a href="#fnref:3" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:4">
+<p>進行方向は直前までのマリオの顔の動きから推定します。すでに左に切っていれば、その操作が遅れて効く分だけ新しく左に切る量を減らします。位置や進行方向がうまく求まらないときはニューラルネットの予測をそのまま使います。&#160;<a href="#fnref:4" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:5">
+<p>直前までの照合結果から、操作1回で何番ずつ進むかを見積もります。一致度にはOpenCVの <code>matchTemplate</code> の正規化相互相関を使い、一致度の高い候補ほど重く見て位置と横ずれを推定します。&#160;<a href="#fnref:5" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:6">
+<p>ドリフトするとカメラの向きが変わります。操作だけ入れ替えると、うまく曲がっていても景色のずれを直そうとハンドルを切りかねないので、見比べる画像も入れ替えました。どの画像を使うかは、あらかじめ両方の録画のミニマップで一番近くを通った場面を探して決めています。&#160;<a href="#fnref:6" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:7">
+<p>ミニマップを隠して79走目に出た<a href="https://www.youtube.com/watch?v=Z5t-gMn7Lu8">最速記録の映像</a>は無音でした。そこで、同じモデルと走行コードでゲーム音も録りながら走らせ直したのが<a href="https://www.youtube.com/watch?v=1HUqDfXNXcU">比較動画の右の走行</a>です。&#160;<a href="#fnref:7" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:8">
+<p>検索結果に出てきた<a href="https://www.reddit.com/r/MarioKartWorld/comments/1p16a2p/moo_moo_meadows_cow_bounce_can_be_done_with_the/">Redditのコメント</a>の抜粋にも木を使う近道の話がありました。ほかに<a href="https://game8.jp/mariokart-world/695180">ボタン操作</a>と<a href="https://game.technophere.com/mkworld/charge-jump/">チャージジャンプの方向の合わせ方</a>も調べていました。&#160;<a href="#fnref:8" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:9">
+<p>お手本にした1周分の走行経路を900等分して、各地点に「番地」を振ってあります。AIは前方の景色を録画と見比べて、今何番にいるかを推定します。&#160;<a href="#fnref:9" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:10">
+<p>コースアウトしてジュゲムに救出された時点で、その試走は打ち切っています。完走した2回はどちらも2分16秒前後でした。ゲーム自体にどれだけランダム性があるかは分かりませんが、Macが操作を決めるときに取り込む映像が1コマ違うだけでも、その後の操作は変わります。&#160;<a href="#fnref:10" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:11">
+<p>VSのタイムは録画の「GO!」から「FINISH!」までの概算です。走行画面が出てから5分30秒で打ち切る設定です。模倣学習のほうで映像の遅延により操作が止まった1走はやり直しました。&#160;<a href="#fnref:11" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:12">
+<p>ミニマップのAIは最初の試走では24位でした。VSでは順位表示の分だけミニマップが上にずれていたので、切り出す位置だけ直して3回走らせました。&#160;<a href="#fnref:12" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:13">
+<p>むしろ困ったのが夕方のレースです。マリオの赤い帽子を探す際、赤い画素が多すぎると顔の照合を省くようにしていたのですが、夕方はミニマップの背景に透ける路面まで赤くなります。3走目は一時21位まで落ちました。&#160;<a href="#fnref:13" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+<li id="fn:14">
+<p>たとえば<a href="https://agriculture.kubota.co.jp/product/tractor/M7-134-174/sp-gf.html">トラクターの自動操舵</a>では、GPSで現在地を測り、決めた経路に沿って走ります。<a href="https://nougyorieki-lab.or.jp/interview/13683/">本物の牧場</a>でも活躍しているようです。<a href="https://toyota.jp/pages/contents/safety/scene/parking/pdf/ap_book.pdf#page=5">トヨタの「アドバンスト パーク」</a>は、今回の景色マッチ式のように路面の模様を覚えて、白線のない場所でも駐車を手伝ってくれるそうです。&#160;<a href="#fnref:14" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+</ol>
+</div>
+</div>
+  <a class="back" href="/blog/">← Posts</a>
+</article>
+<script id="clip-playback">
+document.addEventListener('click', event => {
+  const a = event.target.closest('a[href]')
+  if (!a || a.hasAttribute('download') || event.defaultPrevented || event.metaKey ||
+      event.ctrlKey || event.shiftKey || event.altKey || !window.HTMLDialogElement) return
+  const clip = a.hash.startsWith('#clip-') && document.getElementById(a.hash.slice(1))
+  if (!clip && !a.pathname.endsWith('.mp4')) return
+  const src = clip ? (clip.content ? clip.content.textContent : clip.src) : a.href
+  if (!src) return
+  event.preventDefault()
+  document.querySelectorAll('video').forEach(v => v.pause())
+  const dialog = document.createElement('dialog')
+  const close = document.createElement('button')
+  const player = document.createElement('video')
+  dialog.setAttribute('aria-label',a.textContent)
+  dialog.style.cssText = 'padding:0;background:#101114;color:white;border:0;border-radius:10px;max-width:96vw;max-height:96vh'
+  close.type = 'button'
+  close.textContent = document.documentElement.lang === 'en' ? 'Close ×' : '閉じる ×'
+  close.style.cssText = 'display:block;margin-left:auto;padding:10px 16px;cursor:pointer;border:0;background:none;color:inherit;font:inherit'
+  player.style.cssText = 'display:block;width:min(92vw,960px);max-height:78vh;margin:0'
+  player.controls = player.playsInline = true
+  player.src = src
+  dialog.append(close,player)
+  document.body.append(dialog)
+  close.onclick = () => dialog.close()
+  dialog.onclick = e => { if (e.target === dialog) dialog.close() }
+  dialog.onclose = () => {
+    player.pause()
+    player.removeAttribute('src')
+    player.load()
+    dialog.remove()
+  }
+  dialog.showModal()
+  player.play().catch(() => {   })
+})
+</script>
+<script id="footnote-previews">
+{
+  const box = document.createElement('div')
+  box.className = 'note-preview'
+  box.id = 'note-preview'
+  box.setAttribute('role','tooltip')
+  box.hidden = true
+  document.body.append(box)
+  let active, timer
+  function closeNote() {
+    clearTimeout(timer)
+    if (active) active.removeAttribute('aria-describedby')
+    active = null
+    box.hidden = true
+  }
+  function leaveNote() {
+    clearTimeout(timer)
+    timer = setTimeout(closeNote, 180)
+  }
+  function showNote(ref) {
+    const note = document.getElementById(ref.hash.slice(1))
+    if (!note) return
+    closeNote()
+    active = ref
+    box.replaceChildren(...note.cloneNode(true).childNodes)
+    box.querySelectorAll('.footnote-backref').forEach(link => link.remove())
+    box.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'))
+    box.hidden = false
+    const r = ref.getBoundingClientRect()
+    const x = Math.max(16, Math.min(r.left - box.offsetWidth/2, innerWidth - box.offsetWidth - 16))
+    const y = r.bottom + box.offsetHeight + 20 <= innerHeight ? r.bottom + 8 : r.top - box.offsetHeight - 8
+    box.style.left = x + 'px'
+    box.style.top = Math.max(8, y) + 'px'
+    box.scrollTop = 0
+    ref.setAttribute('aria-describedby',box.id)
+  }
+  document.querySelectorAll('a.footnote-ref').forEach(ref => {
+    ref.removeAttribute('title')
+    ref.addEventListener('pointerenter',e => { if (e.pointerType !== 'touch') showNote(ref) })
+    ref.addEventListener('pointerleave',leaveNote)
+    ref.addEventListener('focus',() => { if (ref.matches(':focus-visible')) showNote(ref) })
+    ref.addEventListener('blur',leaveNote)
+    ref.addEventListener('click',closeNote)
+  })
+  box.addEventListener('pointerenter',() => clearTimeout(timer))
+  box.addEventListener('pointerleave',leaveNote)
+  box.addEventListener('focusin',() => clearTimeout(timer))
+  box.addEventListener('focusout',leaveNote)
+  document.addEventListener('keydown',e => { if (e.key === 'Escape') closeNote() })
+  window.addEventListener('scroll',closeNote,{passive:true})
+  window.addEventListener('resize',closeNote)
+}
+</script>
+
+
+
+</main>
+  <footer><span>© 2026 Sosuke Kobayashi</span><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
