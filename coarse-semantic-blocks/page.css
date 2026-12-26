@@ -1,0 +1,170 @@
+:root {
+  --ink: #212529;
+  --link: #0068c8;
+  --muted: #545b62;
+  --rule: #d9dcdf;
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: white;
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+body, figure, p, h1, h2, h3, pre { margin: 0 }
+main { max-width: 1000px; padding: 38px 16px 60px; margin: auto }
+a, button, summary { color: var(--link); text-decoration: none; cursor: pointer }
+button, select { font: inherit }
+button { padding: 0; border: none; background: none }
+a:hover, button:not(:disabled):hover, summary:hover { text-decoration: underline }
+button[aria-pressed=true] { color: var(--ink); font-weight: 600 }
+button:disabled { color: #777; cursor: default }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
+header, h2 { text-align: center }
+h1, h2, h3, .venue { font-weight: 500; line-height: 1.22 }
+h1 { font-size: 36px; text-wrap: balance }
+.venue { font-size: 24px; margin: 9px 0 14px }
+.authors { font-size: 20px; text-wrap: balance }
+.nowrap, .authors a, nav a { white-space: nowrap }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 17px; margin-top: 14px }
+nav a::before { content: "[" }
+nav a::after { content: "]" }
+nav a::before, nav a::after { color: #80868d }
+h2 { margin: 32px 0 14px; font-size: 28px; padding-bottom: 9px; border-bottom: 1px solid var(--rule) }
+h3 { margin-bottom: 10px; font-size: 20px; text-align: center }
+section p, details p { margin-bottom: 13px; text-wrap: pretty }
+.links { display: flex; gap: 18px; flex-wrap: wrap }
+.note, #hint, #shared, details, .context { font-size: 14px; color: var(--muted) }
+
+/* The diagram and text use the same token order. */
+#examples, .queries, .choices, .legend, .lengths {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 5px 18px
+}
+.controls {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px;
+  margin: 16px auto 10px; font-size: 15px;
+}
+#examples { justify-content: start }
+.settings {
+  grid-area: 1 / 2 / 3 / 3; display: grid; grid-template-columns: auto repeat(6, 42px);
+  gap: 4px; align-items: center; font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.settings span { margin-right: 6px; color: var(--muted) }
+.settings button {
+  height: 30px; border-radius: 3px; background: #f1f3f5; color: var(--ink);
+  font-size: 13px; touch-action: manipulation;
+}
+.settings button:hover { background: #e0e6ec; text-decoration: none }
+.settings button[aria-pressed=true] { background: #2359bb; color: white }
+.sequence::before { content: "·"; margin: 0 5px }
+select { background: white; color: var(--ink); border: 1px solid #adb5bd; border-radius: 3px; padding: 3px; cursor: pointer }
+#examples button, .choices button, .lengths button { padding: 4px 0 }
+.arrow::before { content: '→'; font-style: normal; margin: 0 3px }
+#drawing { position: relative; margin: 6px auto 37px; height: clamp(112px, 15vw, 166px) }
+#ribbons, #targets { position: absolute; inset: 0; width: 100%; height: 100% }
+#positions { position: absolute; inset: 0 0 auto; display: flex; height: 18%; cursor: pointer }
+#positions span { flex: 1 }
+#targets { top: auto; height: 22% }
+#targets button { position: absolute; top: 0; height: calc(100% + 26px); display: flex; align-items: end; justify-content: center; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums }
+#targets button.active { color: var(--ink); font-weight: 600 }
+#targets button.active::after { content: ""; position: absolute; inset: auto 0 23px; height: 2px; background: var(--accent) }
+#ribbons path { opacity: .32 }
+#ribbons g.dim { opacity: .13 }
+#ribbons g.active path { opacity: .65 }
+#ribbons g.active .traced { stroke-width: 7; opacity: 1 }
+@media (prefers-reduced-motion: no-preference) {
+  #ribbons g, #ribbons path { transition: opacity .15s ease }
+  #ribbons.intro path { animation: draw .8s ease backwards; animation-delay: var(--delay) }
+  @keyframes draw { from { stroke-dasharray: 0 1 } to { stroke-dasharray: 1 1 } }
+}
+#passage { font: 19px/1.55 Georgia, "Times New Roman", serif; text-wrap: pretty }
+#passage span { cursor: pointer; color: color-mix(in srgb,var(--accent) 68%,#101119) }
+#passage span:hover { background: color-mix(in srgb,var(--accent) 15%,transparent) }
+#passage.filtered span { color: var(--muted) }
+#passage.filtered span.hit { color: var(--ink); background: color-mix(in srgb,var(--accent) 22%,transparent); box-shadow: inset 0 -2px var(--accent) }
+#passage.filtered span.traced { background: var(--accent); color: white }
+.queries { gap: 8px; margin: 16px auto 8px; font-size: 15px }
+.queries span { margin-right: 3px }
+.queries [data-query] { border: 1px solid #adb5bd; border-radius: 3px; padding: 4px 10px; color: var(--ink); background: #f8f9fa; white-space: nowrap; font-weight: 400 }
+.queries [data-query]:hover { background: #eee; text-decoration: none }
+.queries [aria-pressed=true] { color: #004f9e; background: #e4f1ff; border-color: var(--link) }
+.queries strong { font-weight: 600 }
+#reset { padding: 3px }
+#hint, #shared { text-align: center; text-wrap: balance }
+#hint b { color: var(--ink) }
+details { margin-top: 10px }
+summary { width: fit-content; margin: auto }
+details p { margin-top: 10px }
+
+/* Results */
+.choices { gap: 25px }
+.results { display: grid; grid-template-columns: minmax(0, 1fr) 36%; gap: 36px; margin-top: 21px }
+.results .note { margin-bottom: 0 }
+#quality { font-size: 15px; margin: 15px 0 10px }
+.legend { margin: 14px auto; font-size: 14px }
+.legend span::before { content: ""; margin-right: 6px; width: 18px; display: inline-block; vertical-align: middle; border-top: 3px solid #676b74 }
+.legend span:last-child::before { border-color: #204ec6 }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px auto }
+.charts figure { min-width: 0 }
+.charts figcaption { text-align: center; font-weight: 500 }
+.charts small { color: var(--muted); font-weight: 400; margin-left: 4px }
+.charts svg { display: block; width: 100%; font-size: 16px }
+.lengths, .readout { font-size: 14px; font-variant-numeric: tabular-nums }
+.readout { margin: 6px 0 12px; text-align: center }
+.readout span { display: inline-block; margin: 0 9px }
+table { border-collapse: collapse; width: 100%; margin: 14px auto; font-size: 15px; font-variant-numeric: tabular-nums }
+th, td { padding: 7px 5px; border-bottom: 1px solid var(--rule); text-align: right; font-weight: 400 }
+th:first-child { text-align: left; padding-left: 0 }
+thead th { font-weight: 600; border-bottom-color: #adb5bd }
+tr > :last-child { padding-right: 0 }
+.copy { display: block; margin: 0 0 6px auto; font-size: 14px }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f4f4; padding: 16px; font: 15px/1.5 Menlo, monospace }
+dialog { width: min(960px, 95vw, 142vh); background: white; border: none; padding: 0; color: var(--ink) }
+dialog::backdrop { background: #101321cd }
+dialog form { display: flex; align-items: center; justify-content: space-between; margin: 8px 18px; font-size: 15px }
+dialog button { width: 33px; font-size: 28px; line-height: 1.25 }
+video { display: block; width: 100%; aspect-ratio: 16/9 }
+
+@media(max-width: 939px) {
+  .results { grid-template-columns: 1fr; gap: 28px; max-width: 740px; margin-inline: auto }
+  .results > div:last-child { max-width: 520px; margin-inline: auto }
+  .charts svg { font-size: 14px }
+}
+@media(max-width: 720px) {
+  main { padding: 24px 16px 42px }
+  h1 { font-size: clamp(22px, 6vw, 32px) }
+  h1 span { display: block }
+  .venue { font-size: 20px; margin: 8px auto 10px }
+  .authors { font-size: 16px }
+  nav { font-size: 15px; gap: 4px 11px }
+  h2 { margin: 25px 0 12px; font-size: 24px; padding-bottom: 6px }
+  .controls { grid-template-columns: minmax(0, 1fr); gap: 9px; margin: 10px auto }
+  #examples, .context { display: flex; justify-content: space-between; gap: 4px; font-size: clamp(13px, 3.7vw, 15px) }
+  .settings { grid-area: auto; grid-template-columns: auto repeat(6, 1fr); max-width: 420px; width: 100%; margin-inline: auto }
+  .settings button { height: 35px }
+  .context { font-size: 13px; flex-wrap: wrap }
+  .sequence::before { content: none }
+  #targets button { font-size: 12px }
+  #passage { font-size: 18px }
+  .queries { display: grid; grid-template-columns: repeat(3,auto); justify-content: space-between; font-size: clamp(12px,3.4vw,15px); gap: 5px }
+  .queries span { grid-column: span 2; font-size: 14px }
+  .queries [data-query] { padding: 6px clamp(4px,1.5vw,14px) }
+  #reset { grid-area: 1/3; padding: 2px 0; justify-self: end }
+  .charts svg { font-size: 16px }
+  .choices, .lengths { gap: 4px 14px; font-size: 14px }
+  .lengths span { width: 100%; text-align: center }
+  table { font-size: 14px }
+  th, td { padding: 7px 3px }
+  thead th { font-size: 13px }
+  pre { padding: 12px; font-size: 12px }
+}
+@media(max-width: 575px) {
+  .charts { grid-template-columns: 1fr; max-width: 385px; margin: 16px auto }
+  .charts svg { font-size: 14px }
+}
+@media(max-width: 374px) {
+  main { padding-inline: 12px }
+  .queries { gap: 3px }
+  .settings { font-size: 12px; gap: 3px }
+  .settings span { margin-right: 2px }
+  .settings button { font-size: 12px }
+  .context { font-size: 12px }
+  nav { font-size: 14px; gap: 10px }
+}

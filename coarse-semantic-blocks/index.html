@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Coarse Semantic Blocks for Efficient Training-Free Sparse Attention · ICLR 2027</title>
+  <meta name="description" content="Cluster 1M prompt keys into 512 semantic blocks. On Qwen3.5-35B-A3B, whole-model prefill is 3× faster and decoding is 2.3× faster on one H200.">
+  <link rel="canonical" href="https://soskek.github.io/coarse-semantic-blocks/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Coarse Semantic Blocks for Efficient Training-Free Sparse Attention">
+  <meta property="og:description" content="ICLR 2027 · Sosuke Kobayashi, Shoichiro Yamaguchi, Seiya Tokui · Preferred Networks">
+  <meta property="og:url" content="https://soskek.github.io/coarse-semantic-blocks/">
+  <meta property="og:image" content="https://soskek.github.io/coarse-semantic-blocks/preview.png">
+  <meta property="og:image:alt" content="Keys from across the prompt come together in six color-coded blocks.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="blocks.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="page.css">
+  <script defer src="trace.js"></script>
+  <script defer src="page.js"></script>
+  <noscript><style>#flow,.requires-js{display:none}.results{display:block;max-width:520px;margin-inline:auto}</style></noscript>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span>Coarse Semantic Blocks</span> <span>for Efficient Training-Free</span> <span>Sparse Attention</span></h1>
+    <p class="venue">ICLR 2027</p>
+    <p class="authors">
+      <a href="https://soskek.github.io/">Sosuke Kobayashi</a>,
+      <a href="https://scholar.google.com/citations?user=YuBhA1wAAAAJ">Shoichiro Yamaguchi</a>,
+      <a href="https://www.beam2d.net/">Seiya Tokui</a>
+    </p>
+    <p>Preferred Networks</p>
+    <nav aria-label="Paper resources">
+      <a href="https://arxiv.org/abs/2611.04313">arXiv</a>
+      <a href="https://github.com/pfnet-research/semantic-block-sparse-attention">Code</a>
+      <a href="https://openreview.net/forum?id=ep5HPEq9qV">OpenReview</a>
+      <a href="https://sosk-media.sosk.workers.dev/2026/coarse-semantic-blocks-en.mp4" id="watch">Video</a>
+    </nav>
+  </header>
+
+  <section>
+    <h2>Overview</h2>
+    <p>Two tokens a million positions apart can share an attention block. We group similar keys with <span class="nowrap"><i>k</i>-means</span>. Each query scores the block centroids and attends to the original keys and values in the selected blocks.</p>
+    <p>At 1M tokens, we use 512 blocks per KV head, averaging 2,048 keys each. Without additional training, Qwen3.5-35B-A3B runs 3× faster during prefill and 2.3× faster during decoding. These are whole-model speedups over dense attention on one NVIDIA H200.</p>
+  </section>
+
+  <figure id="flow" aria-label="Explore semantic blocks in Qwen3.5-0.8B">
+    <h2>Examples</h2>
+    <p>Select a word to see which tokens share its block. Then choose a phrase below the passage to see which block its last token selects.</p>
+    <div class="controls">
+      <div id="examples" role="group" aria-label="Choose a passage"></div>
+      <div class="settings" role="group" aria-label="Choose a layer and KV head"></div>
+      <div class="context">Qwen3.5-0.8B <span class="sequence"></span></div>
+    </div>
+    <div id="drawing">
+      <svg id="ribbons" aria-hidden="true" preserveAspectRatio="none"></svg>
+      <div id="positions" aria-hidden="true"></div>
+      <div id="targets" role="group" aria-label="Inspect a semantic block"></div>
+    </div>
+    <div id="passage"></div>
+    <div class="queries" role="group" aria-label="Append a phrase to the prompt">
+      <span>Append to the prompt</span>
+      <button data-query="0"></button>
+      <button data-query="1"></button>
+      <button data-query="2"></button>
+      <button id="reset" aria-label="Show all keys">Reset</button>
+    </div>
+    <div id="hint" aria-live="polite"></div>
+    <div id="shared" aria-live="polite"></div>
+    <details>
+      <summary>Details of the visualization</summary>
+      <p>We ran <a href="https://huggingface.co/Qwen/Qwen3.5-0.8B">Qwen3.5-0.8B</a> with dense attention on three short passages. The numbers below the blocks count the keys in each one. We chose the initial layer and head for each example to make the grouping easy to see. Other layers and heads can group the same words quite differently.</p>
+      <p>We cluster the keys before rotary position embeddings, separately for each layer and KV head. Each passage has six blocks. Changing the phrase leaves these blocks fixed. The phrase starts after a blank line, and its last token supplies the query. We combine the scores from the four query heads sharing this KV head and apply the size penalty in <a href="https://arxiv.org/html/2611.04313v1#S3.SS2">Equation 2</a>.</p>
+      <p>The demo highlights only the highest-scoring block. The percentage is its share of dense attention to the passage, summed over the four query heads. We exclude attention to the appended phrase itself. Layer and head numbers start at 1.</p>
+    </details>
+  </figure>
+  <noscript><p><a href="https://sosk-media.sosk.workers.dev/2026/coarse-semantic-blocks-ja.mp4" lang="ja">日本語の動画</a></p></noscript>
+
+  <article>
+    <section>
+      <h2>Method</h2>
+      <p>We build a separate index for each KV head in each full-attention layer. During prefill, each query selects blocks from earlier chunks in descending order of score until it reaches its token budget. It also attends to all visible tokens in its own chunk. We process queries that select the same block together so they can reuse its keys and values.</p>
+      <p>During decoding, we reuse the prompt index. With a 1M-token prompt, each query reads roughly 64K prompt tokens per step, along with the tokens generated so far.</p>
+      <p>Smaller blocks allow more precise selection but increase the cost of processing a given number of tokens. For example, at 512K on Qwen3.5-4B, reducing the average block size from 2,048 to 512 keys increased prefill GPU time by <a href="https://arxiv.org/html/2611.04313v1#S5.SS3">41%</a> at the same token budget. With larger blocks we can afford to read more tokens.</p>
+      <p class="links"><a href="https://arxiv.org/html/2611.04313v1#S3">Paper (Section 3)</a> <a href="https://github.com/pfnet-research/semantic-block-sparse-attention#quick-start">vLLM quick start</a></p>
+    </section>
+    <section>
+      <h2>Results</h2>
+      <div class="choices requires-js" role="group" aria-label="Model for latency and accuracy">
+        <button data-model="35" aria-pressed="true">Qwen3.5-35B-A3B</button>
+        <button data-model="4" aria-pressed="false">Qwen3.5-4B</button>
+      </div>
+      <div class="results">
+        <div class="requires-js">
+          <h3>Whole-model latency</h3>
+          <div class="legend"><span>Dense</span><span>Semantic blocks</span></div>
+          <div class="charts">
+            <figure><figcaption>Prefill <small>seconds</small></figcaption><div id="prefill"></div></figure>
+            <figure><figcaption>Decoding <small>ms per token</small></figcaption><div id="decode"></div></figure>
+          </div>
+          <div class="lengths" role="group" aria-label="Inspect prompt length">
+            <span>Prompt length</span>
+            <button aria-pressed="false">128K</button><button aria-pressed="false">256K</button><button aria-pressed="false">512K</button><button aria-pressed="true">1M</button>
+          </div>
+          <p class="readout" aria-live="polite" id="readout"></p>
+          <p class="note">Median of three runs on one NVIDIA H200 (BF16, batch size 1). Prefill includes index construction. See Tables <a href="https://arxiv.org/html/2611.04313v1#A5.T13">13</a> and <a href="https://arxiv.org/html/2611.04313v1#A8.T31">31</a>.</p>
+        </div>
+        <div>
+          <h3 id="accuracy">Long-context accuracy</h3>
+          <noscript><p>Qwen3.5-35B-A3B</p></noscript>
+          <table aria-labelledby="accuracy">
+            <thead><tr><th scope="col">Task</th><th scope="col">Length</th><th scope="col">Dense</th><th scope="col">Ours</th></tr></thead>
+            <tbody id="scores">
+              <tr><th scope="row">RULER-5</th><td>1M</td><td>73.2%</td><td>73.9%</td></tr>
+              <tr><th scope="row">LongBench v2</th><td>&lt;1M</td><td>64.7%</td><td>63.3%</td></tr>
+              <tr><th scope="row">MRCR-8</th><td>256K</td><td>0.655</td><td>0.668</td></tr>
+              <tr><th scope="row">MRCR-8</th><td>512K</td><td>0.564</td><td>0.504</td></tr>
+            </tbody>
+          </table>
+          <p id="quality">At 1M, the five-task RULER average rises by 0.7 points. On MRCR-8, the match ratio falls from 0.564 to 0.504 at 512K.</p>
+          <p class="note">RULER lengths are nominal. LongBench v2 excludes truncated prompts. We used thinking mode for LongBench v2 and MRCR-8. <a href="https://arxiv.org/html/2611.04313v1#S5.T1">Table&nbsp;1</a></p>
+        </div>
+      </div>
+    </section>
+    <section id="citation">
+      <h2>Citation</h2>
+      <button class="copy requires-js" aria-live="polite">Copy BibTeX</button>
+      <pre><code>@inproceedings{kobayashi2027coarse,
+  title = {Coarse Semantic Blocks for Efficient Training-Free Sparse Attention},
+  author = {Sosuke Kobayashi and Shoichiro Yamaguchi and Seiya Tokui},
+  booktitle = {The Fifteenth International Conference on Learning Representations},
+  year = {2027},
+  url = {https://openreview.net/forum?id=ep5HPEq9qV}
+}</code></pre>
+    </section>
+  </article>
+</main>
+<dialog aria-label="Video overview">
+  <form method="dialog"><label>Video <select aria-label="Video language"><option value="en">English</option><option value="ja">日本語</option></select></label><button aria-label="Close video">×</button></form>
+  <video controls playsinline preload="auto" aria-label="Animated explanation of clustering, query selection and results"></video>
+</dialog>
+</body>
+</html>
