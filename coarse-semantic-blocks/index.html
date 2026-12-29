@@ -31,7 +31,7 @@
     </p>
     <p>Preferred Networks</p>
     <nav aria-label="Paper resources">
-      <a href="https://arxiv.org/abs/2611.04313">arXiv</a>
+      <a href="https://arxiv.org/pdf/2611.04313">Paper (PDF)</a>
       <a href="https://github.com/pfnet-research/semantic-block-sparse-attention">Code</a>
       <a href="https://openreview.net/forum?id=ep5HPEq9qV">OpenReview</a>
       <a href="https://sosk-media.sosk.workers.dev/2026/coarse-semantic-blocks-en.mp4" id="watch">Video</a>
@@ -70,7 +70,7 @@
     <details>
       <summary>Details of the visualization</summary>
       <p>We ran <a href="https://huggingface.co/Qwen/Qwen3.5-0.8B">Qwen3.5-0.8B</a> with dense attention on three short passages. The numbers below the blocks count the keys in each one. We chose the initial layer and head for each example to make the grouping easy to see. Other layers and heads can group the same words quite differently.</p>
-      <p>We cluster the keys before rotary position embeddings, separately for each layer and KV head. Each passage has six blocks. Changing the phrase leaves these blocks fixed. The phrase starts after a blank line, and its last token supplies the query. We combine the scores from the four query heads sharing this KV head and apply the size penalty in <a href="https://arxiv.org/html/2611.04313v1#S3.SS2">Equation 2</a>.</p>
+      <p>We cluster the keys before rotary position embeddings, separately for each layer and KV head. Each passage has six blocks. Changing the phrase leaves these blocks fixed. The phrase starts after a blank line, and its last token supplies the query. We combine the scores from the four query heads sharing this KV head and apply the size penalty in <a href="https://arxiv.org/pdf/2611.04313#page=4">Equation 2</a>.</p>
       <p>The demo highlights only the highest-scoring block. The percentage is its share of dense attention to the passage, summed over the four query heads. We exclude attention to the appended phrase itself. Layer and head numbers start at 1.</p>
     </details>
   </figure>
@@ -81,8 +81,8 @@
       <h2>Method</h2>
       <p>We build a separate index for each KV head in each full-attention layer. During prefill, each query selects blocks from earlier chunks in descending order of score until it reaches its token budget. It also attends to all visible tokens in its own chunk. We process queries that select the same block together so they can reuse its keys and values.</p>
       <p>During decoding, we reuse the prompt index. With a 1M-token prompt, each query reads roughly 64K prompt tokens per step, along with the tokens generated so far.</p>
-      <p>Smaller blocks allow more precise selection but increase the cost of processing a given number of tokens. For example, at 512K on Qwen3.5-4B, reducing the average block size from 2,048 to 512 keys increased prefill GPU time by <a href="https://arxiv.org/html/2611.04313v1#S5.SS3">41%</a> at the same token budget. With larger blocks we can afford to read more tokens.</p>
-      <p class="links"><a href="https://arxiv.org/html/2611.04313v1#S3">Paper (Section 3)</a> <a href="https://github.com/pfnet-research/semantic-block-sparse-attention#quick-start">vLLM quick start</a></p>
+      <p>Smaller blocks allow more precise selection but increase the cost of processing a given number of tokens. For example, at 512K on Qwen3.5-4B, reducing the average block size from 2,048 to 512 keys increased prefill GPU time by <a href="https://arxiv.org/pdf/2611.04313#page=8">41%</a> at the same token budget. With larger blocks we can afford to read more tokens.</p>
+      <p class="links"><a href="https://arxiv.org/pdf/2611.04313#page=3">Paper (Section 3)</a> <a href="https://github.com/pfnet-research/semantic-block-sparse-attention#quick-start">vLLM quick start</a></p>
     </section>
     <section>
       <h2>Results</h2>
@@ -103,7 +103,7 @@
             <button aria-pressed="false">128K</button><button aria-pressed="false">256K</button><button aria-pressed="false">512K</button><button aria-pressed="true">1M</button>
           </div>
           <p class="readout" aria-live="polite" id="readout"></p>
-          <p class="note">Median of three runs on one NVIDIA H200 (BF16, batch size 1). Prefill includes index construction. See Tables <a href="https://arxiv.org/html/2611.04313v1#A5.T13">13</a> and <a href="https://arxiv.org/html/2611.04313v1#A8.T31">31</a>.</p>
+          <p class="note">Median of three runs on one NVIDIA H200 (BF16, batch size 1). Prefill includes index construction. See <a href="https://arxiv.org/pdf/2611.04313#page=2">Figure&nbsp;1</a>.</p>
         </div>
         <div>
           <h3 id="accuracy">Long-context accuracy</h3>
@@ -118,7 +118,7 @@
             </tbody>
           </table>
           <p id="quality">At 1M, the five-task RULER average rises by 0.7 points. On MRCR-8, the match ratio falls from 0.564 to 0.504 at 512K.</p>
-          <p class="note">RULER lengths are nominal. LongBench v2 excludes truncated prompts. We used thinking mode for LongBench v2 and MRCR-8. <a href="https://arxiv.org/html/2611.04313v1#S5.T1">Table&nbsp;1</a></p>
+          <p class="note">RULER lengths are nominal. LongBench v2 excludes truncated prompts. We used thinking mode for LongBench v2 and MRCR-8. <a href="https://arxiv.org/pdf/2611.04313#page=6">Table&nbsp;1</a></p>
         </div>
       </div>
     </section>
