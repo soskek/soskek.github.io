@@ -221,6 +221,89 @@ function createWorker(self) {
         return (floatToHalf(x) | (floatToHalf(y) << 16)) >>> 0;
     }
 
+    const config={"count": 892743, "unit": 16384.0, "cb": 7, "sc": 16.0, "lo": -409999, "hi": 410001};
+    const radii=Float32Array.from({length:256},(_,i)=>2**(i/config.sc-14));
+    // The input has 50,000 equal-radius background samples on a Fibonacci sphere.
+    const dome=new Float32Array(50000*3);
+    for(let i=0;i<50000;i++){
+        const a=Math.fround(i*Math.fround(2.39996315)),z=1-(i+.5)/25000;
+        const r=Math.sqrt(1-z*z)*100;
+        dome[3*i]=r*Math.cos(a);dome[3*i+1]=r*Math.sin(a);dome[3*i+2]=100*z;
+    }
+    let merged=0, packed=false;
+    function append(parts){
+        const total=merged + parts.reduce((a,p)=>a+(p.byteLength-1)/20,0);
+        if(total>config.count || parts.some(p=>(p.byteLength-1)%20))throw Error("Bad ginkgo layer");
+        const raw=new Uint8Array(total*32),floats=new Float32Array(raw.buffer);
+        if(merged)raw.set(new Uint8Array(buffer));
+        let k=merged;
+
+        for(const part of parts){
+            const b=new Uint8Array(part,1),n=b.length/20,xyz=[0,0,0];
+            const rgb=255/((1<<new Uint8Array(part)[0])-1);
+            let skyIndex=0;
+            for(let i=0;i<n;i++,k++){
+                if(b[i+n*15]===255){
+                    skyIndex+=b[i]+256*b[i+n];
+                    for(let j=0;j<3;j++){
+                        floats[8*k+j]=dome[3*skyIndex+j];
+                        floats[8*k+j+3]=1.7+b[i+9*n]/800;
+                        raw[32*k+29+j]=128;
+                    }
+                    raw[32*k+28]=255;
+                }else{
+                for(let j=0;j<3;j++){
+                    const u=i+j*n;
+                    const d=b[u]+256*b[u+n*3]+65536*b[u+n*6];
+                    xyz[j]+=(d>>>1)^-(d&1);
+                    floats[8*k+j]=4*Math.sinh(xyz[j]/config.unit);
+                    floats[8*k+j+3]=radii[b[u+n*9]];
+                }
+                const tag=b[i+n*15],major=(tag/5)|0;
+                let sq=0;
+                for(let t=1;t<4;t++){
+                    const val=b[i+(11+t)*n];
+                    raw[32*k+28+((major+t)&3)]=val;
+                    sq+=(val-128)*(val-128);
+                }
+                const max=Math.round(Math.sqrt(16384-sq))+tag%5-2;
+                raw[32*k+28+major]=max+128;
+                if(max===128)for(let t=1;t<4;t++){
+                    const p=32*k+28+((major+t)&3);raw[p]=256-raw[p];
+                }
+                }
+                const g=b[i+n*16];
+                raw[32*k+24]=Math.round((g+b[i+n*17]-128)*rgb);
+                raw[32*k+25]=Math.round(g*rgb);
+                raw[32*k+26]=Math.round((g+b[i+n*18]-128)*rgb);
+                raw[32*k+27]=Math.round(b[i+n*19]*255/63);
+            }
+        }
+        // Restore approximate volume x alpha order to break ties in the 16-bit depth sort.
+        const bins=new Uint32Array(32768),keys=new Uint16Array(total);
+        const dst=new Uint32Array(total*8),src=new Uint32Array(raw.buffer),seeds=[];
+        for(let i=0;i<total;i++){
+            const j=i*8;
+            const importance=floats[j+3]*floats[j+4]*floats[j+5]*raw[32*i+27];
+            const key=Math.min(32767,Math.max(0,8192-Math.log2(importance)*512))|0;
+            keys[i]=key;
+            bins[key]++;
+            if(i%41===0){
+                const p=32*i+24,r=raw[p],g=raw[p+1],b=raw[p+2];
+                if(r>=177&&g>=112&&r-g>=14&&g-b>=48&&raw[p+3]>=108)
+                    seeds.push({x:floats[j],y:floats[j+1],z:floats[j+2],rgb:[r,g,b]});
+            }
+        }
+        let offset=0;
+        for(let i=0;i<bins.length;i++){const n=bins[i];bins[i]=offset;offset+=n}
+        for(let i=0;i<total;i++){
+            const ptr=bins[keys[i]]++*8;
+            for(let j=0;j<8;j++)dst[ptr+j]=src[8*i+j];
+        }
+        buffer=dst.buffer;vertexCount=merged=total;packed=true;lastVertexCount=-1;
+        self.postMessage({seeds});
+    }
+
     function generateTexture() {
         if (!buffer) return;
         const f_buffer = new Float32Array(buffer);
@@ -326,10 +409,18 @@ function createWorker(self) {
         }
 
         // This is a 16 bit single-pass counting sort
+        if(packed && patrol){minDepth=config.lo;maxDepth=config.hi;}
+        else if(packed){
+            minDepth=Infinity;maxDepth=-Infinity;
+            for(let t=0;t<dome.length;t+=3){
+                const d=((viewProj[2]*dome[t]+viewProj[6]*dome[t+1]+viewProj[10]*dome[t+2])*4096)|0;
+                if(d<minDepth)minDepth=d;if(d>maxDepth)maxDepth=d;
+            }
+        }
         let depthInv = 65535 / Math.max(1, maxDepth - minDepth);
         let counts0 = new Uint32Array(256 * 256);
         for (let i = 0; i < vertexCount; i++) {
-            sizeList[i] = ((sizeList[i] - minDepth) * depthInv) | 0;
+            sizeList[i] = Math.max(0,Math.min(65535,((sizeList[i] - minDepth) * depthInv) | 0));
             counts0[sizeList[i]]++;
         }
         let starts0 = new Uint32Array(256 * 256);
@@ -509,6 +600,8 @@ function createWorker(self) {
 
     let sortRunning;
     self.onmessage = (e) => {
+        if(e.data.parts){append(e.data.parts);return;}
+        if(e.data.ply||e.data.buffer)packed=false;
         if (e.data.ply) {
             vertexCount = 0;
             runSort(viewProj);
@@ -621,7 +714,7 @@ function linkedView() {
     } catch { /* An ordinary section anchor. */ }
 }
 
-async function main(canvas, splat_file) {
+async function main(canvas) {
     // Default pose of yellow.splat. Keep in sync with patrolIndices.
     const angle = Math.PI / 6;
     const base_viewmat = [
@@ -643,13 +736,6 @@ async function main(canvas, splat_file) {
     const rowLength = 32;
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) return;
-
-    // Never draw a partial set. The first records include very large background splats.
-    const response = await fetch(splat_file, { priority: "low" });
-    if (response.status !== 200) throw new Error("Model HTTP " + response.status);
-    const model = await response.arrayBuffer();
-    const count = 1090321; // yellow.splat
-    if (model.byteLength !== count * rowLength) throw new Error("Incomplete yellow.splat");
 
     const vertexShader = gl.createShader(gl.VERTEX_SHADER);
     gl.shaderSource(vertexShader, vertexShaderSource);
@@ -730,6 +816,40 @@ async function main(canvas, splat_file) {
     canvas.addEventListener("webglcontextlost", fallback);
     worker.onerror = fallback;
 
+    const limits=[1152,1440,1728,1920,Infinity];
+    let level=-1,requested=-1,waiting=false,local=false;
+    const needed=()=>limits.findIndex(w=>canvas.clientWidth<=w && canvas.clientHeight<=Math.min(316,Math.ceil(w/6)));
+    const layerForSize=()=>{const i=needed();return i<0?5:i};
+    const read=async i=>{
+        const id='gold'+i;
+        const response = await fetch('assets/gs/' + id + '.bin', {priority: automatic ? 'low' : 'auto'});
+        if (!response.ok) throw Error("Ginkgo HTTP " + response.status);
+        const blob = await response.blob();
+        return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    };
+    async function loadTo(target){
+        if(local||failed||target<=level)return;
+        requested=Math.max(requested,target);
+        if(waiting)return;
+        waiting=true;
+        try{
+            while(!local&&!failed&&level<requested){
+                const end=requested;
+                const parts=await Promise.all(Array.from({length:end-level},(_,i)=>read(level+1+i)));
+                if(local||failed)return;
+                worker.postMessage({parts},parts);
+                level=end;
+                requestDraw(true);
+            }
+        }catch(e){
+            console.warn(e);requested=level;
+            if(level<0)fallback();
+            else if(!automatic)resetCamera();
+            else if(level>=layerForSize())requestDraw(false);
+            canvas.style.cursor='';
+        }finally{waiting=false}
+    }
+
     function requestDraw(sort = true) {
         clearTimeout(timer);
         pendingSort ||= sort;
@@ -754,6 +874,10 @@ async function main(canvas, splat_file) {
         gl.uniform2fv(u_viewport, new Float32Array([canvasWidth, canvasHeight]));
         gl.canvas.width = canvasWidth;
         gl.canvas.height = canvasHeight;
+        if(!local&&level>=0&&level<layerForSize()){
+            canvas.classList.remove('ready');
+            loadTo(layerForSize());
+        }
         gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
 
         gl.uniformMatrix4fv(u_projection, false, projectionMatrix);
@@ -777,6 +901,7 @@ async function main(canvas, splat_file) {
     });
     resize();
 
+    let nextTexture=null;
     worker.onmessage = (e) => {
         if (e.data.buffer) {
             const splatData = new Uint8Array(e.data.buffer);
@@ -790,8 +915,12 @@ async function main(canvas, splat_file) {
             link.click();
             link.remove();
             setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-        } else if (e.data.texdata) {
-            const { texdata, texwidth, texheight } = e.data;
+        } else if(e.data.seeds){seeds=e.data.seeds;} else if (e.data.texdata) {
+            nextTexture=e.data;
+        } else if (e.data.depthIndex) {
+          if(nextTexture){
+            const { texdata, texwidth, texheight } = nextTexture;
+            nextTexture=null;
             gl.bindTexture(gl.TEXTURE_2D, texture);
             gl.texParameteri(
                 gl.TEXTURE_2D,
@@ -819,7 +948,7 @@ async function main(canvas, splat_file) {
             );
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, texture);
-        } else if (e.data.depthIndex) {
+          }
             const { depthIndex, compact, patrol } = e.data;
             compactSize = patrol;
             compactCount = compact?.length || 0;
@@ -830,16 +959,41 @@ async function main(canvas, splat_file) {
             gl.bindBuffer(gl.ARRAY_BUFFER, indexBuffer);
             gl.bufferData(gl.ARRAY_BUFFER, depthIndex, gl.DYNAMIC_DRAW);
             vertexCount = e.data.vertexCount;
+            canvas.dataset.count=vertexCount;
+            if(vertexCount===892743)canvas.style.cursor='';
             requestDraw(false);
         }
     };
 
     function setView(matrix) {
+        if(!local&&vertexCount<892743){canvas.style.cursor='progress';loadTo(5)}
+        hand=false;
         automatic = animate = false;
         viewMatrix = matrix;
         requestDraw();
     }
+    // With the initial records, move along the same camera path as the tour.
+    // Shift-drag, right-drag and pinch still opt into the unrestricted scene.
+    let phaseAtDraw = 0, hand = false;
+    function tourPose(phase){
+        phaseAtDraw=phase;
+        let world=rotate4(basePivot,tour.yaw*Math.sin(phase),0,1,0);
+        world=rotate4(world,tour.pitch*Math.sin(2*phase),1,0,0);
+        return invert4(translate4(world,0,0,-tour.pivot));
+    }
+    function scrub(px){
+        if(!px||!vertexCount)return;
+        const direction=Math.cos(phaseAtDraw)<0?-1:1;
+        const position=Math.sin(phaseAtDraw)+px*3.2/canvas.clientWidth;
+        const phase=Math.asin(Math.max(-.99999,Math.min(.99999,position)));
+        hand=true;
+        animate=false;
+        viewMatrix=tourPose(direction>0?phase:Math.PI-phase);
+        requestDraw(true);
+    }
     function resetCamera() {
+        hand=false;
+        phaseAtDraw=0;
         viewMatrix = base_viewmat;
         automatic = true;
         animate = automatic && !reducedMotion.matches;
@@ -848,11 +1002,17 @@ async function main(canvas, splat_file) {
         requestDraw();
     }
     canvas.addEventListener("dblclick", resetCamera);
-    let startX, startY, down;
+    let startX, startY, down, onPath;
+    // Keep one drag on the same controls even if the full model arrives mid-gesture.
+    function beginDrag(){
+        onPath=automatic && !local && vertexCount<892743;
+        if(onPath && warmStarted && !waiting && level<5)loadTo(5);
+    }
     canvas.addEventListener("mousedown", (e) => {
         e.preventDefault();
         startX = e.clientX;
         startY = e.clientY;
+        beginDrag();
         down = e.button === 1 ? 3 : e.button === 2 ? 2 : 1;
     });
     canvas.addEventListener("contextmenu", (e) => {
@@ -865,6 +1025,11 @@ async function main(canvas, splat_file) {
     canvas.addEventListener("mousemove", (e) => {
         if (!down || (e.clientX === startX && e.clientY === startY)) return;
         e.preventDefault();
+        if(down===1 && onPath && automatic && !local && !e.shiftKey){
+            scrub(e.clientX-startX);
+            startX=e.clientX;startY=e.clientY;
+            return;
+        }
         if (down == 1) {
             let inv = invert4(viewMatrix);
             let dx = (5 * (e.clientX - startX)) / innerWidth;
@@ -948,6 +1113,7 @@ async function main(canvas, splat_file) {
         (e) => {
             e.preventDefault();
             if (e.touches.length === 1) {
+                beginDrag();
                 startX = e.touches[0].clientX;
                 startY = e.touches[0].clientY;
                 down = 1;
@@ -965,6 +1131,11 @@ async function main(canvas, splat_file) {
         "touchmove",
         (e) => {
             e.preventDefault();
+            if(e.touches.length===1 && down && onPath && automatic && !local){
+                scrub(e.touches[0].clientX-startX);
+                startX=e.touches[0].clientX;startY=e.touches[0].clientY;
+                return;
+            }
             if (e.touches.length === 1 && down) {
                 let inv = invert4(viewMatrix);
                 let dx = (4 * (e.touches[0].clientX - startX)) / innerWidth;
@@ -1036,6 +1207,13 @@ async function main(canvas, splat_file) {
         { passive: false },
     );
 
+    let warmStarted=false;
+    function warm(){
+        if(warmStarted || failed || local || !automatic || level>=5 ||
+           !visible || document.hidden || !canvas.offsetWidth || navigator.connection?.saveData)return;
+        warmStarted=true;
+        loadTo(5);
+    }
     function draw(now) {
         frameId = 0;
         if (!visible || document.hidden || failed || !canvas.offsetWidth) return;
@@ -1043,9 +1221,7 @@ async function main(canvas, splat_file) {
             if (previousTime !== null) tourTime += Math.min(150, now - previousTime);
             previousTime = now;
             const phase = 2 * Math.PI * tourTime / tour.period;
-            let world = rotate4(basePivot, tour.yaw * Math.sin(phase), 0, 1, 0);
-            world = rotate4(world, tour.pitch * Math.sin(2 * phase), 1, 0, 0);
-            viewMatrix = invert4(translate4(world, 0, 0, -tour.pivot));
+            viewMatrix=tourPose(phase);
             // The whole path is within the depth sort tolerance of the default view.
             timer = setTimeout(() => requestDraw(false), 58);
         }
@@ -1054,13 +1230,13 @@ async function main(canvas, splat_file) {
         const halfX = .605 * Math.ceil(canvas.width / 64) * 64 / camera.fx;
         const halfY = .605 * canvas.height / camera.fy;
         if (pendingSort) {
-            const view = multiply4(projectionMatrix, animate ? base_viewmat : viewMatrix);
-            const patrol = animate ? { ...tour, halfX, halfY } : null;
+            const view = multiply4(projectionMatrix, (animate||hand) ? base_viewmat : viewMatrix);
+            const patrol = (animate||hand) ? { ...tour, halfX, halfY } : null;
             worker.postMessage({ view, patrol });
             pendingSort = false;
         }
-        if (!vertexCount) return;
-        const compact = animate && compactCount > 0 &&
+        if(!vertexCount||(!local&&(!automatic&&vertexCount<892743||layerForSize()>level))) return;
+        const compact = (animate||hand) && compactCount > 0 &&
             compactSize.halfX >= halfX && compactSize.halfY >= halfY;
         if (compact !== compactBound) {
             gl.bindBuffer(gl.ARRAY_BUFFER, compact ? compactBuffer : indexBuffer);
@@ -1074,9 +1250,12 @@ async function main(canvas, splat_file) {
             if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) return fallback();
             canvas.classList.add("ready");
         }
+        // Start the low-priority requests only after the first 3D frame.
+        if(!warmStarted && automatic && !local && level<5)requestAnimationFrame(warm);
     }
 
     const selectFile = (file) => {
+        local=true;
         const fr = new FileReader();
         if (/\.json$/i.test(file.name)) {
             fr.onload = () => {
@@ -1135,7 +1314,7 @@ async function main(canvas, splat_file) {
         if (/\.(ply|splat|json)$/i.test(file.name)) selectFile(file);
     });
 
-    const seeds = collectGold(model);
+    let seeds=[];
     leaves.goldenPoint = target => {
         if (!canvas.classList.contains("ready")) return;
         const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1152,14 +1331,14 @@ async function main(canvas, splat_file) {
         }
         return points[Math.floor(Math.random()*points.length)];
     };
-    worker.postMessage({ buffer: model, vertexCount: count }, [model]);
+    loadTo(automatic?layerForSize():5);
 }
 
 const leaves = document.getElementById("leaves");
 
 function loadScene() {
-    if (navigator.connection?.saveData) return;
-    main(document.getElementById("canvas"), "assets/gs/yellow.splat").catch(console.warn);
+    if (navigator.connection?.saveData||!window.DecompressionStream) return;
+    main(document.getElementById("canvas")).catch(console.warn);
 }
 
 const headerObserver = new IntersectionObserver(([entry]) => {
@@ -1168,19 +1347,7 @@ const headerObserver = new IntersectionObserver(([entry]) => {
     loadScene();
 });
 // Wait for the initial anchor jump before deciding to load the model.
-window.addEventListener("load", () => requestAnimationFrame(() =>
-    requestAnimationFrame(() => headerObserver.observe(leaves))
-));
-
-// Retain only a few yellow seeds, never the whole model on the main thread.
-function collectGold(model) {
-    const xyz = new Float32Array(model), rgba = new Uint8Array(model), seeds = [];
-    for (let i=0; i<xyz.length; i+=8*41) {
-        const j = 4*i+24, r = rgba[j], g = rgba[j+1], b = rgba[j+2];
-        if (r<177 || g<112 || r-g<14 || g-b<48 || rgba[j+3]<108) continue;
-        seeds.push({x:xyz[i],y:xyz[i+1],z:xyz[i+2],rgb:[r,g,b]});
-    }
-    return seeds;
-}
+function observeHeader(){requestAnimationFrame(()=>headerObserver.observe(leaves))}
+if(document.readyState==='complete')observeHeader();else window.addEventListener('load',observeHeader);
 
 import("./ginkgo.js?v=0e46b089aede").then(({scatter}) => scatter()).catch(console.warn);

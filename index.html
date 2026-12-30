@@ -8,6 +8,15 @@
 
 <head>
   <meta charset="utf-8">
+  <script>
+    (() => {
+      const month = new Date().getMonth() + 1;
+      const snowChance = month === 12 || month <= 2 ? 0.75 : 0.5;
+      const fixed = new URLSearchParams(location.search).get('scene');
+      document.documentElement.dataset.scene = ['snow', 'ginkgo'].includes(fixed)
+        ? fixed : Math.random() < snowChance ? 'snow' : 'ginkgo';
+    })();
+  </script>
   <!-- Global site tag (gtag.js) - Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=UA-62879081-3"></script>
   <script>
@@ -36,16 +45,24 @@
     #leaves {
       position: absolute;
       inset: 0 0 auto;
-      height: 11em;
+      height: clamp(156px, 16.666667vw, 316px);
       z-index: 1;
       overflow: hidden;
-      background: white url("assets/gs/yellow.webp") center / max(2400px, 100%) auto no-repeat;
+      background: white center / cover no-repeat;
     }
-    #leaves canvas { display: block; width: 100%; height: 100%; }
+    #leaves canvas { object-fit: cover; display: block; width: 100%; height: 100%; }
     #canvas { visibility: hidden; touch-action: none; }
     #canvas.ready { visibility: visible; background: white; cursor: grab; }
     #canvas.ready:active { cursor: grabbing; }
-    @media (max-width: 1280px) { #leaves { height: 5em; } }
+    #canvas:focus-visible { outline: 2px solid #c9f3e4; outline-offset: -3px; }
+    @media (min-width: 981px) {
+      #main { padding-top: calc(clamp(156px, 16.666667vw, 316px) + 1.1em); }
+      html[data-scene=snow] #leaves { background-image: url("assets/gs/snow.webp"); }
+      html[data-scene=ginkgo] #leaves {
+        background-image: url("assets/gs/yellow.webp");
+        background-size: max(2400px, 100%) auto;
+      }
+    }
     @media (max-width: 980px) { #leaves { display: none; background: none; } }
   </style>
 </head>
@@ -1542,7 +1559,30 @@
   <script src="assets/js/breakpoints.min.js"></script>
   <script src="assets/js/util.js"></script>
   <script src="assets/js/main.js"></script>
-  <script src="assets/js/sp.js?v=2ecc01e38d2e"></script>
+  <script>
+    (() => {
+      const desktop = matchMedia('(min-width: 981px)');
+      function start() {
+        if (!desktop.matches) return;
+        desktop.removeEventListener('change', start);
+        const snow = document.documentElement.dataset.scene === 'snow';
+        const canvas = document.getElementById('canvas');
+        canvas.setAttribute('aria-label', snow
+          ? 'Snow-covered field. Drag to rotate, Shift-drag to pan, use + or - to zoom and 0 to reset.'
+          : 'Ginkgo leaves. Drag to rotate and double-click to reset.');
+        if (!snow) document.getElementById('leaves').removeAttribute('aria-hidden');
+        const files = snow ? ['assets/js/snow.js?v=143c27f70e51', 'assets/js/snowfall.js?v=0d54bc97c435'] : ['assets/js/sp.js?v=1cb2bea442b8'];
+        for (const src of files) {
+          const script = document.createElement('script');
+          script.async = false;
+          script.src = src;
+          document.head.append(script);
+        }
+      }
+      desktop.addEventListener('change', start);
+      start();
+    })();
+  </script>
   <script src="assets/js/publication-demos.js?v=5edd81fb0b8d"></script>
 
 </body>
