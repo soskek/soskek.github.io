@@ -2575,20 +2575,29 @@ input, select, textarea {
 	/* Profile */
 
 		.profile-summary {
-			margin-bottom: 1em;
+			line-height: 1.625;
+			margin: 0.5625em 0 0;
 		}
 
-		.profile-focus {
-			font-size: 0.9em;
-			line-height: 1.55em;
-			margin: 0 0 1.5em 0;
-			padding-left: 1em;
+		.profile-summary + .profile-summary {
+			margin-top: 1em;
 		}
 
-			.profile-focus li {
-				margin: 0 0 0.25em 0;
-				padding-left: 0.35em;
-			}
+		.publications-heading {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: 0.25em 1em;
+			margin-bottom: 1.125em;
+		}
+
+		.publications-heading h2 {
+			margin: 0;
+		}
+
+		#publications .work-item, #three .work-item {
+			margin-bottom: 1.25em;
+		}
 
 		.compact-list {
 			font-size: 0.8em;
@@ -2725,8 +2734,8 @@ input, select, textarea {
 
 		#main > section {
 			border-top: solid 2px #efefef;
-			margin: 4em 0 0 0;
-			padding: 4em 0 0 0;
+			margin: 2em 0 0 0;
+			padding: 2em 0 0 0;
 		}
 
 			#main > section:first-child {
@@ -3212,8 +3221,8 @@ input, select, textarea {
 			}
 
 				#main > section {
-					margin: 2.25em 0 0 0;
-					padding: 2.25em 0 0 0;
+					margin: 1.625em 0 0 0;
+					padding: 1.625em 0 0 0;
 				}
 
 		/* Poptrox */
